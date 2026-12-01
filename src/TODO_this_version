@@ -296,7 +296,7 @@ Deberia detectar la salida correcta
 -en checklist Test cargar juegos PCW
 
 
--FX effects que siguen raton, que lo haga bien cuando Emulated display en ventana
+ok -FX effects que siguen raton, que lo haga bien cuando Emulated display en ventana
 
 -Smartload de un trd o scl en baseconf, no hace reset? Aunque sí que reconfigura la máquina
 
@@ -315,7 +315,7 @@ void trd_insert_disk(char *nombre)
 		reset_cpu();
 	}
 
-Por que??
+Por que?? Quiza porque baseconf necesita hard reset en vez de reset?
 
 
 -smartload de trd o scl en baseconf, pone turbo 1x. esto viene por quickload continue:

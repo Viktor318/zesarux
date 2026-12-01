@@ -11602,6 +11602,7 @@ zxvision_known_window_names zxvision_known_window_names_array[]={
     {"displaypalettes",     "dis palett",menu_display_total_palette,bitmap_button_ext_desktop_colour_palettes},
     {"emulateddisplay",     "emul disp",   menu_video_output,bitmap_button_ext_desktop_videooutput},
     {"externalaudiosource", "ext audio",    menu_realtape_record_input,bitmap_button_ext_desktop_record_input},
+    {"extraapps",           "extra apps",   menu_extra_apps,bitmap_button_ext_desktop_userdefined},
     {"audiogensound",       "gen sound",    menu_audio_general_sound,bitmap_button_ext_desktop_geneneralsoundregisters},
     {"helpshowkeyboard",    "helpkeybrd",   menu_help_show_keyboard,bitmap_button_ext_desktop_helpkeyboard},
     {"hexeditor",           "hex editor",   menu_debug_hexdump,bitmap_button_ext_desktop_hexeditor},
@@ -18568,13 +18569,20 @@ int clicked_on_background_windows=0;
 //zxvision_window *which_window_clicked_on_background=NULL;
 
 char which_window_name_clicked_on_background[MAX_NAME_WINDOW_GEOMETRY]="";
+zxvision_window *which_window_pointer_clicked_on_background=NULL;
 
+void zxvision_set_which_window_name_clicked_on_background(zxvision_window *ventana_pulsada)
+{
+    strcpy(which_window_name_clicked_on_background,ventana_pulsada->geometry_name);
+    which_window_pointer_clicked_on_background=ventana_pulsada;
+}
 
 void zxvision_handle_mouse_ev_switch_back_wind(zxvision_window *ventana_pulsada)
 {
     clicked_on_background_windows=1;
-    //which_window_clicked_on_background=ventana_pulsada;
-    strcpy(which_window_name_clicked_on_background,ventana_pulsada->geometry_name);
+
+    //strcpy(which_window_name_clicked_on_background,ventana_pulsada->geometry_name);
+    zxvision_set_which_window_name_clicked_on_background(ventana_pulsada);
 
 
     //printf("Pulsado en ventana [%s]\n",which_window_name_clicked_on_background);

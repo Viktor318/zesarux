@@ -31,6 +31,7 @@
 #include "joystick.h"
 #include "sensors.h"
 #include "menu_bitmaps.h"
+#include "menu_items.h"
 #include "settings.h"
 
 z80_int *screen_special_effects_functions(z80_int *origen,int ancho,int alto);
@@ -74,6 +75,8 @@ z80_bit screen_rainbow_effect_scroll_vertical_follow_mouse={0};
 
 int screen_rainbow_effect_attraction_intensity=SCREEN_FX_ATTRACTION_DEFAULT_INTENSITY;
 int screen_rainbow_effect_attraction_atrac_repulse=+1;
+int screen_rainbow_effect_sphere_intensity=SCREEN_FX_SPHERE_DEFAULT_INTENSITY;
+int screen_rainbow_effect_fire_intensity=SCREEN_FX_FIRE_DEFAULT_INTENSITY;
 
 int screen_rainbow_effect_interferences_intensity=SCREEN_FX_INTERFERENCES_DEFAULT_INTENSITY;
 
@@ -126,6 +129,8 @@ screen_effect_type_name screen_effect_type_list[MAX_SCREEN_EFFECTS]={
     {SCREEN_EFFECT_TYPE_MAGNETIC_FIELD,"Magnetic Field","Campo Magnético","Camp Magnètic",NULL,&screen_rainbow_effect_attraction_intensity,SCREEN_FX_ATTRACTION_DEFAULT_INTENSITY,1,20},
     {SCREEN_EFFECT_TYPE_SHEAR,"Shear","Cizalla","Cisalla",&screen_rainbow_effect_shear_intensity_follow_mouse,&screen_rainbow_effect_shear_intensity,SCREEN_FX_SHEAR_DEFAULT_INTENSITY,1,49},
     {SCREEN_EFFECT_TYPE_LENS,"Lens","Lente","Lent",&screen_special_effects_fisheye_follow_mouse,&screen_rainbow_effect_fisheye_factor_k,SCREEN_FX_LENS_DEFAULT_INTENSITY,-600,600},
+    {SCREEN_EFFECT_TYPE_SPHERE,"Sphere","Esfera","Esfera",NULL,&screen_rainbow_effect_sphere_intensity,SCREEN_FX_SPHERE_DEFAULT_INTENSITY,1,20},
+    {SCREEN_EFFECT_TYPE_FIRE,"Fire","Fuego","Foc",NULL,&screen_rainbow_effect_fire_intensity,SCREEN_FX_FIRE_DEFAULT_INTENSITY,1,40},
     {SCREEN_EFFECT_TYPE_RADAR,"Radar","Radar","Radar",NULL,NULL,0,0,0},
     {SCREEN_EFFECT_TYPE_ZOOM_MOUSE,"Zoom Mouse","Zoom Mouse","Zoom Mouse",NULL,NULL,0,0,0},
     {SCREEN_EFFECT_TYPE_ZOOM,"Zoom","Zoom","Zoom",NULL,&screen_rainbow_effect_zoom_factor,SCREEN_FX_ZOOM_DEFAULT_FACTOR,SCREEN_FX_ZOOM_DEFAULT_FACTOR,SCREEN_FX_ZOOM_MAX_FACTOR},
@@ -165,6 +170,28 @@ char *screen_effect_name_unknown="Unknown";
 
 
 z80_int *new_fx_rainbow_buffer=NULL;
+static z80_byte *screen_fire_previous=NULL;
+static z80_byte *screen_fire_next=NULL;
+static z80_byte *screen_fire_haze_previous=NULL;
+static z80_byte *screen_fire_haze_next=NULL;
+static int screen_fire_width=0;
+static int screen_fire_height=0;
+static int screen_fire_frame=0;
+static unsigned int screen_fire_random_state=0x6D2B79F5U;
+
+static void screen_rainbow_effect_fire_free(void)
+{
+    if (screen_fire_previous!=NULL) free(screen_fire_previous);
+    if (screen_fire_next!=NULL) free(screen_fire_next);
+    if (screen_fire_haze_previous!=NULL) free(screen_fire_haze_previous);
+    if (screen_fire_haze_next!=NULL) free(screen_fire_haze_next);
+    screen_fire_previous=NULL;
+    screen_fire_next=NULL;
+    screen_fire_haze_previous=NULL;
+    screen_fire_haze_next=NULL;
+    screen_fire_width=0;
+    screen_fire_height=0;
+}
 
 
 void screen_special_effects_free_buffers(void)
@@ -794,6 +821,45 @@ void screen_rainbow_effect_flip_horizontal(z80_int *origen,z80_int *destino,int 
 
 }
 
+int screen_rainbow_effect_get_mouse_x(void)
+{
+    int cx=mouse_x/zoom_x;
+
+    //Si esta ventana de emulated display, ajustar coordenadas
+    if (ventana_video_output_esta_abierta()) {
+        //printf("Compensar pos. antes:   %d,%d. pos ventana: %d,%d\n",*x,*y,ventana_video_output_x,ventana_video_output_y);
+        cx -=(ventana_video_output_x+1)*menu_char_width*menu_gui_zoom;
+
+        int ancho_imagen,alto_imagen;
+        ventana_video_output_get_image_size(&ancho_imagen,&alto_imagen);
+        if (ancho_imagen>0) {
+            cx=cx*get_total_ancho_rainbow()/ancho_imagen;
+        }
+
+    }
+
+    return cx;
+}
+
+int screen_rainbow_effect_get_mouse_y(void)
+{
+    int cy=mouse_y/zoom_y;
+
+    //Si esta ventana de emulated display, ajustar coordenadas
+    if (ventana_video_output_esta_abierta()) {
+        //printf("Compensar pos. antes:   %d,%d. pos ventana: %d,%d\n",*x,*y,ventana_video_output_x,ventana_video_output_y);
+
+        cy -=(ventana_video_output_y+1)*menu_char_height*menu_gui_zoom;
+        int ancho_imagen,alto_imagen;
+        ventana_video_output_get_image_size(&ancho_imagen,&alto_imagen);
+        if (alto_imagen>0) {
+            cy=cy*get_total_alto_rainbow()/alto_imagen;
+        }
+
+    }
+
+    return cy;
+}
 
 
 void screen_rainbow_effect_rotate(z80_int *origen,z80_int *destino,int ancho,int alto)
@@ -803,8 +869,8 @@ void screen_rainbow_effect_rotate(z80_int *origen,z80_int *destino,int ancho,int
     int centro_y=alto/2;
 
     if (screen_rainbow_effect_rotate_follow_mouse.v) {
-        centro_x=mouse_x/zoom_x;
-        centro_y=mouse_y/zoom_y;
+        centro_x=screen_rainbow_effect_get_mouse_x();
+        centro_y=screen_rainbow_effect_get_mouse_y();
     }
 
     for (y=0;y<alto;y++) {
@@ -844,8 +910,8 @@ void screen_rainbow_effect_remolino(z80_int *origen,z80_int *destino,int ancho,i
     int centro_y=alto/2;
 
     if (screen_rainbow_effect_remolino_follow_mouse.v) {
-        centro_x=mouse_x/zoom_x;
-        centro_y=mouse_y/zoom_y;
+        centro_x=screen_rainbow_effect_get_mouse_x();
+        centro_y=screen_rainbow_effect_get_mouse_y();
     }
 
     for (y=0;y<alto;y++) {
@@ -1626,7 +1692,8 @@ void screen_rainbow_effect_zoom_mouse(z80_int *origen,z80_int *destino,int ancho
     int tamanyo=ancho*alto*2;
     memcpy(destino,origen,tamanyo);
 
-    int orig_y=mouse_y/zoom_y;
+    int mouse_x_efecto=screen_rainbow_effect_get_mouse_x();
+    int orig_y=screen_rainbow_effect_get_mouse_y();
     int dest_y=orig_y;
 
     orig_y -=SCREEN_EFFECT_ZOOM_MOUSE_SIZE/2;
@@ -1636,7 +1703,7 @@ void screen_rainbow_effect_zoom_mouse(z80_int *origen,z80_int *destino,int ancho
 
     for (inc_y=0;inc_y<SCREEN_EFFECT_ZOOM_MOUSE_SIZE;inc_y++,orig_y++) {
 
-        int orig_x=mouse_x/zoom_x;
+        int orig_x=mouse_x_efecto;
         int dest_x=orig_x;
 
         orig_x -=SCREEN_EFFECT_ZOOM_MOUSE_SIZE/2;
@@ -1921,69 +1988,299 @@ void screen_rainbow_effect_vsync(z80_int *origen,z80_int *destino,int ancho,int 
 
 
 
-void screen_rainbow_effect_attraction(z80_int *origen,z80_int *destino,int ancho,int alto)
+// Calcula la posición desplazada de un píxel por el imán. El segmento que va de
+// inicio a inicio+(vx,vy) representa el recorrido del ratón en este fotograma.
+// direccion positiva aleja la coordenada del imán; negativa la acerca.
+static void screen_rainbow_effect_attraction_map(int x,int y,int inicio_x,int inicio_y,int vx,int vy,
+    int intensidad,int direccion,int ancho,int alto,int *resultado_x,int *resultado_y)
 {
-
-    int x,y;
-
-    //int radio=alto/2; // radio de efecto (ej: 100)
-
-
-    int mx=mouse_x/zoom_x;
-    int my=mouse_y/zoom_y;
-
-
-    //int radio2 = radio * radio;
-
-    for (y = 0; y < alto; y++) {
-        for (x = 0; x < ancho; x++) {
-
-            int dx = x - mx;
-            int dy = y - my;
-
-            int signo_dx=(dx<0 ? -1 : +1 );
-            int signo_dy=(dy<0 ? -1 : +1 );
-
-            int dx2=dx*dx;
-            int dy2=dy*dy;
-
-            int dist2 = dx2 + dy2;
-
-            int atraccion=screen_rainbow_effect_attraction_atrac_repulse;
-
-            if (1/*dist2 < radio2*/) {
-
-                int factor=20000*screen_rainbow_effect_attraction_intensity;
-
-                int srcX;
-                int srcY;
-                if (dist2==0) {
-                    srcX=x+atraccion*signo_dx*factor*100;
-                    srcY=y+atraccion*signo_dy*factor*100;
-                }
-
-                else {
-                    srcX = x+atraccion*signo_dx*factor/dist2;
-                    srcY = y+atraccion*signo_dy*factor/dist2;
-                }
-
-                // clamp
-                if (srcX < 0) srcX = 0;
-                if (srcX >= ancho) srcX = ancho - 1;
-                if (srcY < 0) srcY = 0;
-                if (srcY >= alto) srcY = alto - 1;
-
-                destino[y*ancho + x] = origen[srcY*ancho + srcX];
-
-
-            }
-            else {
-                destino[y*ancho + x] = origen[y*ancho + x];
-            }
+    int centro_x=inicio_x+vx;
+    int centro_y=inicio_y+vy;
+    int longitud2=vx*vx+vy*vy;
+    if (longitud2) {
+        // Proyectar el píxel sobre el recorrido y usar su punto más próximo.
+        // Así se deforma también la zona que el ratón cruzó entre fotogramas.
+        int proyeccion=(x-inicio_x)*vx+(y-inicio_y)*vy;
+        if (proyeccion<=0) {
+            centro_x=inicio_x;
+            centro_y=inicio_y;
+        }
+        else if (proyeccion<longitud2) {
+            centro_x=inicio_x+vx*proyeccion/longitud2;
+            centro_y=inicio_y+vy*proyeccion/longitud2;
         }
     }
 
+    int dx=x-centro_x;
+    int dy=y-centro_y;
+    int distancia2=dx*dx+dy*dy;
+    int radio2=120*120;
+    int resultado_horizontal=x;
+    int resultado_vertical=y;
+    if (distancia2<radio2) {
+        // La fuerza cae hasta cero en el borde del radio. El divisor limita
+        // el desplazamiento cerca del centro y evita saltos al cruzar el imán.
+        int fuerza=direccion*intensidad*(radio2-distancia2);
+        int divisor=(intensidad+4)*radio2;
+        resultado_horizontal+=dx*fuerza/divisor;
+        resultado_vertical+=dy*fuerza/divisor;
+    }
 
+    // El origen o destino calculado siempre debe quedar dentro de la imagen.
+    if (resultado_horizontal<0) resultado_horizontal=0;
+    if (resultado_horizontal>=ancho) resultado_horizontal=ancho-1;
+    if (resultado_vertical<0) resultado_vertical=0;
+    if (resultado_vertical>=alto) resultado_vertical=alto-1;
+    *resultado_x=resultado_horizontal;
+    *resultado_y=resultado_vertical;
+}
+
+void screen_rainbow_effect_attraction(z80_int *origen,z80_int *destino,int ancho,int alto)
+{
+    // Se recuerda la posición anterior para cubrir el tramo recorrido, pero
+    // un salto grande se trata como una nueva posición del imán.
+    static int anterior_x,anterior_y;
+    static int anterior_valido=0;
+    int x,y;
+    int mx=screen_rainbow_effect_get_mouse_x();
+    int my=screen_rainbow_effect_get_mouse_y();
+    int intensidad=screen_rainbow_effect_attraction_intensity;
+    int direccion=screen_rainbow_effect_attraction_atrac_repulse;
+
+    // Cubrir el recorrido entre fotogramas, sin arrastrar saltos grandes del ratón.
+    int vx=0,vy=0;
+    if (anterior_valido && abs(mx-anterior_x)<240 && abs(my-anterior_y)<240) {
+        vx=mx-anterior_x;
+        vy=my-anterior_y;
+    }
+    int inicio_x=mx-vx;
+    int inicio_y=my-vy;
+    anterior_x=mx;
+    anterior_y=my;
+    anterior_valido=1;
+
+    unsigned char *ocupado=calloc((size_t)ancho*alto,1);
+    if (ocupado==NULL) {
+        memcpy(destino,origen,(size_t)ancho*alto*sizeof(*destino));
+        return;
+    }
+
+    // Primera pasada: recorrer el origen y calcular adónde va cada píxel.
+    // En atracción, un píxel a la derecha del imán debe ir hacia la izquierda;
+    // por eso el desplazamiento usa -direccion. Con solo muestreo inverso,
+    // algunos píxeles de origen no serían leídos al comprimir la imagen y
+    // detalles aislados podrían desaparecer. Si dos píxeles llegan al mismo
+    // destino, el último prevalece. ocupado marca los destinos que recibieron
+    // al menos un píxel.
+    for (y=0;y<alto;y++) {
+        for (x=0;x<ancho;x++) {
+            int dest_x,dest_y;
+            screen_rainbow_effect_attraction_map(x,y,inicio_x,inicio_y,vx,vy,
+                intensidad,-direccion,ancho,alto,&dest_x,&dest_y);
+            int indice=dest_y*ancho+dest_x;
+            destino[indice]=origen[y*ancho+x];
+            ocupado[indice]=1;
+        }
+    }
+
+    // Segunda pasada: mover píxeles deja destinos sin escribir, sobre todo
+    // donde la imagen se estira. Para cada hueco se estima qué posición del
+    // origen lo cubriría: se aplica el desplazamiento con signo contrario al
+    // de la primera pasada y se toma allí el color. Es una aproximación del
+    // mapeo inverso, no una segunda deformación de los píxeles ya colocados.
+    for (y=0;y<alto;y++) {
+        for (x=0;x<ancho;x++) {
+            int indice=y*ancho+x;
+            if (ocupado[indice]) continue;
+            int src_x,src_y;
+            screen_rainbow_effect_attraction_map(x,y,inicio_x,inicio_y,vx,vy,
+                intensidad,direccion,ancho,alto,&src_x,&src_y);
+            destino[indice]=origen[src_y*ancho+src_x];
+        }
+    }
+    free(ocupado);
+}
+
+void screen_rainbow_effect_sphere(z80_int *origen,z80_int *destino,int ancho,int alto)
+{
+    int lado_menor=(ancho<alto ? ancho : alto);
+    int radio=lado_menor*screen_rainbow_effect_sphere_intensity/40;
+    if (radio<1) radio=1;
+    int radio2=radio*radio;
+    z80_64bit divisor=(z80_64bit)8*radio*radio2;
+    int centro_x=ancho/2;
+    int centro_y=alto/2;
+
+    for (int y=0;y<alto;y++) {
+        for (int x=0;x<ancho;x++) {
+            int dx=x-centro_x;
+            int dy=y-centro_y;
+            int distancia2=dx*dx+dy*dy;
+            int indice=y*ancho+x;
+            if (distancia2>radio2) {
+                destino[indice]=0;
+                continue;
+            }
+
+            // Muestrear menos imagen cerca del centro agranda sus píxeles;
+            // el término cúbico comprime más la imagen al llegar al borde.
+            z80_64bit escala=(z80_64bit)radio2+3*(z80_64bit)distancia2;
+            int src_x=centro_x+(z80_64bit)dx*ancho*escala/divisor;
+            int src_y=centro_y+(z80_64bit)dy*alto*escala/divisor;
+            if (src_x<0) src_x=0;
+            if (src_x>=ancho) src_x=ancho-1;
+            if (src_y<0) src_y=0;
+            if (src_y>=alto) src_y=alto-1;
+
+            int color=origen[src_y*ancho+src_x];
+            unsigned int rgb=spectrum_colortable[color];
+            int profundidad=util_sqrt(radio2-distancia2,NULL);
+            int brillo=55+45*profundidad/radio;
+            int rojo=((rgb>>16)&255)*brillo/100;
+            int verde=((rgb>>8)&255)*brillo/100;
+            int azul=(rgb&255)*brillo/100;
+            destino[indice]=TSCONF_INDEX_FIRST_COLOR+((rojo>>3)<<10)+((verde>>3)<<5)+(azul>>3);
+        }
+    }
+}
+
+static unsigned int screen_rainbow_effect_fire_random(void)
+{
+    screen_fire_random_state^=screen_fire_random_state<<13;
+    screen_fire_random_state^=screen_fire_random_state>>17;
+    screen_fire_random_state^=screen_fire_random_state<<5;
+    return screen_fire_random_state;
+}
+
+void screen_rainbow_effect_fire(z80_int *origen,z80_int *destino,int ancho,int alto)
+{
+    if (ancho<=0 || alto<=0) return;
+    size_t total=(size_t)ancho*alto;
+    if (screen_fire_width!=ancho || screen_fire_height!=alto || screen_fire_previous==NULL) {
+        screen_rainbow_effect_fire_free();
+        screen_fire_previous=calloc(total,1);
+        screen_fire_next=calloc(total,1);
+        screen_fire_haze_previous=calloc(ancho,1);
+        screen_fire_haze_next=calloc(ancho,1);
+        if (screen_fire_previous==NULL || screen_fire_next==NULL ||
+            screen_fire_haze_previous==NULL || screen_fire_haze_next==NULL) {
+            screen_rainbow_effect_fire_free();
+            memcpy(destino,origen,total*sizeof(*destino));
+            return;
+        }
+        screen_fire_width=ancho;
+        screen_fire_height=alto;
+    }
+
+    // La altura se expresa como proporción del alto emulado. Por encima de 20
+    // se reserva más margen para que la llama alcance el borde superior.
+    int intensidad=screen_rainbow_effect_fire_intensity;
+    if (intensidad<1) intensidad=1;
+    if (intensidad>40) intensidad=40;
+    int porcentaje_altura=12+4*(intensidad-1);
+    if (intensidad>20) {
+        int extra=intensidad-20;
+        porcentaje_altura+=7*extra*extra/10;
+    }
+    // 6600000 = 220 unidades de calor * 3 filas por fotograma * 100
+    // (porcentaje) * 100 (centésimas de pérdida).
+    int perdida_centesimas=6600000/(alto*porcentaje_altura);
+    for (int y=0;y<alto-1;y++) {
+        for (int x=0;x<ancho;x++) {
+            unsigned int azar=screen_rainbow_effect_fire_random();
+            int desplazamiento=((azar&15)==0 ? ((azar>>8)&1 ? 1 : -1) : 0);
+            int centro=x+desplazamiento;
+            if (centro<0) centro=0;
+            if (centro>=ancho) centro=ancho-1;
+            int izquierda=(centro>0 ? centro-1 : centro);
+            int derecha=(centro+1<ancho ? centro+1 : centro);
+            int fila_origen=y+3;
+            if (fila_origen>=alto) fila_origen=alto-1;
+            int fila=fila_origen*ancho;
+            int calor=(screen_fire_previous[fila+izquierda]+
+                6*screen_fire_previous[fila+centro]+screen_fire_previous[fila+derecha])/8;
+            // Repartir la fracción entre píxeles evita escalones al variar
+            // la intensidad sin recurrir a números de coma flotante.
+            int perdida=perdida_centesimas/100;
+            if ((azar>>16)%100<(unsigned int)(perdida_centesimas%100)) perdida++;
+            calor-=perdida;
+            // La base es continua; al subir se enfrían más los espacios entre
+            // los focos y aparecen llamas separadas de forma gradual.
+            int separacion=abs(x%48-24)-16;
+            if (separacion>0) calor-=separacion*(alto-1-y)/8;
+            if (calor<0) calor=0;
+            screen_fire_next[y*ancho+x]=calor;
+        }
+    }
+
+    // Alimentar un mar de fuego continuo con zonas más calientes que darán
+    // origen a las llamas verticales durante la subida.
+    int calor_foco=0;
+    for (int x=0;x<ancho;x++) {
+        if (x%48==0) {
+            unsigned int azar=screen_rainbow_effect_fire_random();
+            calor_foco=210+(azar>>8)%46;
+        }
+        int distancia=abs(x%48-24);
+        int calor=calor_foco-distancia*2;
+        screen_fire_next[(alto-1)*ancho+x]=calor;
+    }
+
+    // La superficie bajo las llamas calienta todo el ancho de la pantalla.
+    // Los focos añaden calor local, pero el aire entre ellos también ondula.
+    memset(screen_fire_haze_previous,170+intensidad*2,ancho);
+    for (int y=alto-1;y>=0;y--) {
+        // El aire caliente continúa subiendo y se ensancha aun donde la llama
+        // ya no tiene color. Así ondula también la imagen sobre el fuego.
+        for (int x=0;x<ancho;x++) {
+            int izquierda=(x>0 ? x-1 : x);
+            int derecha=(x+1<ancho ? x+1 : x);
+            int calor_aire=(screen_fire_haze_previous[izquierda]+
+                2*screen_fire_haze_previous[x]+screen_fire_haze_previous[derecha])/4-2;
+            if (calor_aire<screen_fire_next[y*ancho+x]) calor_aire=screen_fire_next[y*ancho+x];
+            if (calor_aire<0) calor_aire=0;
+            screen_fire_haze_next[x]=calor_aire;
+        }
+        for (int x=0;x<ancho;x++) {
+            int indice=y*ancho+x;
+            int calor=screen_fire_next[indice];
+            int calor_aire=screen_fire_haze_next[x];
+
+            // Ondas coherentes que cambian en cada fotograma, también arriba
+            // y a los lados de la llama visible.
+            int src_x=x+util_get_sine(x*3+y*7+screen_fire_frame*11)*calor_aire/(10000*24);
+            int src_y=y+util_get_cosine(x*5+y*9+screen_fire_frame*7)*calor_aire/(10000*48);
+            if (src_x<0) src_x=0;
+            if (src_x>=ancho) src_x=ancho-1;
+            if (src_y<0) src_y=0;
+            if (src_y>=alto) src_y=alto-1;
+            int color=origen[src_y*ancho+src_x];
+            if (calor<35) {
+                destino[indice]=color;
+                continue;
+            }
+
+            unsigned int rgb=spectrum_colortable[color];
+            int alpha=calor-25;
+            if (alpha>215) alpha=215;
+            int rojo_fuego=255;
+            int verde_fuego=(calor>90 ? (calor-90)*2 : 0);
+            if (verde_fuego>255) verde_fuego=255;
+            int azul_fuego=(calor>220 ? (calor-220)*3 : 0);
+            int rojo=(((rgb>>16)&255)*(255-alpha)+rojo_fuego*alpha)/255;
+            int verde=(((rgb>>8)&255)*(255-alpha)+verde_fuego*alpha)/255;
+            int azul=((rgb&255)*(255-alpha)+azul_fuego*alpha)/255;
+            destino[indice]=TSCONF_INDEX_FIRST_COLOR+((rojo>>3)<<10)+((verde>>3)<<5)+(azul>>3);
+        }
+        z80_byte *temporal_aire=screen_fire_haze_previous;
+        screen_fire_haze_previous=screen_fire_haze_next;
+        screen_fire_haze_next=temporal_aire;
+    }
+
+    screen_fire_frame=(screen_fire_frame+1)%360;
+    z80_byte *temporal=screen_fire_previous;
+    screen_fire_previous=screen_fire_next;
+    screen_fire_next=temporal;
 }
 
 
@@ -1993,15 +2290,15 @@ void screen_rainbow_effect_attraction(z80_int *origen,z80_int *destino,int ancho
 
 int screen_pixelate_array_list[SCREEN_PIXELATE_ARRAY_LIST_LENGTH];
 
-int screen_rainbow_effect_pixelate_get_color(z80_int *origen,int ancho,int x,int y,int pixelate_size)
+int screen_rainbow_effect_pixelate_get_color(z80_int *origen,int ancho,int alto,int x,int y,int pixelate_size)
 {
 
     int zx,zy;
 
     int offset_array=0;
 
-    for (zy=0;zy<pixelate_size;zy++) {
-        for (zx=0;zx<pixelate_size;zx++) {
+    for (zy=0;zy<pixelate_size && y+zy<alto;zy++) {
+        for (zx=0;zx<pixelate_size && x+zx<ancho;zx++) {
             int offset_origen=(y+zy)*ancho+x+zx;
             screen_pixelate_array_list[offset_array++]=origen[offset_origen];
         }
@@ -2013,14 +2310,14 @@ int screen_rainbow_effect_pixelate_get_color(z80_int *origen,int ancho,int x,int
 
     int i,j;
 
-    for (i=0;i<pixelate_size;i++) {
+    for (i=0;i<offset_array && i<pixelate_size;i++) {
 
         int color_buscar=screen_pixelate_array_list[i];
 
         int veces_leido=0;
 
         //Cuantas veces aparece ese color
-        for (j=0;j<pixelate_size;j++) {
+        for (j=0;j<offset_array && j<pixelate_size;j++) {
             if (screen_pixelate_array_list[j]==color_buscar) veces_leido++;
         }
 
@@ -2041,8 +2338,8 @@ void screen_rainbow_effect_pixelate(z80_int *origen,z80_int *destino,int ancho,i
 
     int x,y;
 
-    int cx=mouse_x/zoom_x;
-    int cy=mouse_y/zoom_y;
+    int cx=screen_rainbow_effect_get_mouse_x();
+    int cy=screen_rainbow_effect_get_mouse_y();
 
     for (y=0;y<alto;y++) {
         for (x=0;x<ancho;x++) {
@@ -2086,7 +2383,7 @@ void screen_rainbow_effect_pixelate(z80_int *origen,z80_int *destino,int ancho,i
 
             //Nota: aunque nuestros buffers no son rgb, vamos a obtener el color que mas se repite
             //Lo ideal seria tener un buffer rgb y sacar un promedio de color de todo el recuadro a pixelar
-            color=screen_rainbow_effect_pixelate_get_color(origen,ancho,xorigen,yorigen,pixelate_size);
+            color=screen_rainbow_effect_pixelate_get_color(origen,ancho,alto,xorigen,yorigen,pixelate_size);
 
             destino[offset_destino]=color;
 
@@ -2104,8 +2401,8 @@ void screen_rainbow_effect_improved_waves(z80_int *origen,z80_int *destino,int a
 
     int x,y;
 
-    int cx=mouse_x/zoom_x;
-    int cy=mouse_y/zoom_y;
+    int cx=screen_rainbow_effect_get_mouse_x();
+    int cy=screen_rainbow_effect_get_mouse_y();
 
     for (y=0;y<alto;y++) {
         for (x=0;x<ancho;x++) {
@@ -2166,8 +2463,8 @@ void screen_rainbow_effect_shear(z80_int *origen,z80_int *destino,int ancho,int 
 
     int x,y;
 
-    int cx=mouse_x/zoom_x;
-    int cy=mouse_y/zoom_y;
+    int cx=screen_rainbow_effect_get_mouse_x();
+    int cy=screen_rainbow_effect_get_mouse_y();
 
     for (y=0;y<alto;y++) {
         for (x=0;x<ancho;x++) {
@@ -2322,6 +2619,12 @@ void screen_rainbow_effect_sepia(z80_int *origen,z80_int *destino,int ancho,int 
 {
 
     int x,y;
+    int mx=0,my=0;
+
+    if (screen_rainbow_effect_sepia_follow_mouse.v) {
+        mx=screen_rainbow_effect_get_mouse_x();
+        my=screen_rainbow_effect_get_mouse_y();
+    }
 
     for (y=0;y<alto;y++) {
         for (x=0;x<ancho;x++) {
@@ -2349,9 +2652,6 @@ void screen_rainbow_effect_sepia(z80_int *origen,z80_int *destino,int ancho,int 
 
 
             if (screen_rainbow_effect_sepia_follow_mouse.v) {
-                int mx=mouse_x/zoom_x;
-                int my=mouse_y/zoom_y;
-
                 int dx=mx-x;
                 int dy=my-y;
 
@@ -2396,8 +2696,8 @@ void screen_rainbow_effect_decolorize(z80_int *origen,z80_int *destino,int ancho
 
     int x,y;
 
-    int cx=mouse_x/zoom_x;
-    int cy=mouse_y/zoom_y;
+    int cx=screen_rainbow_effect_get_mouse_x();
+    int cy=screen_rainbow_effect_get_mouse_y();
 
     for (y=0;y<alto;y++) {
         for (x=0;x<ancho;x++) {
@@ -2578,8 +2878,8 @@ void screen_rainbow_effect_blur_zone(z80_int *origen,z80_int *destino,int orig_x
 
     int x,y;
 
-    int cx=mouse_x/zoom_x;
-    int cy=mouse_y/zoom_y;
+    int cx=screen_rainbow_effect_get_mouse_x();
+    int cy=screen_rainbow_effect_get_mouse_y();
 
     for (y=orig_y;y<orig_y+alto;y++) {
         for (x=orig_x;x<orig_x+ancho;x++) {
@@ -2762,8 +3062,8 @@ void screen_rainbow_effect_contrast(z80_int *origen,z80_int *destino,int ancho,i
 
     int x,y;
 
-    int cx=mouse_x/zoom_x;
-    int cy=mouse_y/zoom_y;
+    int cx=screen_rainbow_effect_get_mouse_x();
+    int cy=screen_rainbow_effect_get_mouse_y();
 
     for (y=0;y<alto;y++) {
         for (x=0;x<ancho;x++) {
@@ -2851,8 +3151,8 @@ void screen_rainbow_effect_brightness(z80_int *origen,z80_int *destino,int ancho
 
     int x,y;
 
-    int cx=mouse_x/zoom_x;
-    int cy=mouse_y/zoom_y;
+    int cx=screen_rainbow_effect_get_mouse_x();
+    int cy=screen_rainbow_effect_get_mouse_y();
 
     for (y=0;y<alto;y++) {
         for (x=0;x<ancho;x++) {
@@ -3183,8 +3483,8 @@ void screen_rainbow_effect_scroll_horizontal(z80_int *origen,z80_int *destino,in
 
     int x,y;
 
-    int cx=mouse_x/zoom_x;
-    int cy=mouse_y/zoom_y;
+    int cx=screen_rainbow_effect_get_mouse_x();
+    int cy=screen_rainbow_effect_get_mouse_y();
 
     for (y=0;y<alto;y++) {
         for (x=0;x<ancho;x++) {
@@ -3253,8 +3553,8 @@ void screen_rainbow_effect_scroll_vertical(z80_int *origen,z80_int *destino,int 
 
     int x,y;
 
-    int cx=mouse_x/zoom_x;
-    int cy=mouse_y/zoom_y;
+    int cx=screen_rainbow_effect_get_mouse_x();
+    int cy=screen_rainbow_effect_get_mouse_y();
 
     for (y=0;y<alto;y++) {
         for (x=0;x<ancho;x++) {
@@ -3349,8 +3649,8 @@ void screen_rainbow_effect_fisheye(z80_int *origen,z80_int *destino,int ancho,in
 
     if (screen_special_effects_fisheye_follow_mouse.v) {
 
-        cx=mouse_x/zoom_x;
-        cy=mouse_y/zoom_y;
+        cx=screen_rainbow_effect_get_mouse_x();
+        cy=screen_rainbow_effect_get_mouse_y();
         //printf("- %d\n",cy);
     }
 
@@ -3669,6 +3969,14 @@ z80_int *screen_special_effects_functions(z80_int *origen,int ancho,int alto)
                     screen_rainbow_effect_attraction(origen,destino,ancho,alto);
                 break;
 
+                case SCREEN_EFFECT_TYPE_SPHERE:
+                    screen_rainbow_effect_sphere(origen,destino,ancho,alto);
+                break;
+
+                case SCREEN_EFFECT_TYPE_FIRE:
+                    screen_rainbow_effect_fire(origen,destino,ancho,alto);
+                break;
+
                 case SCREEN_EFFECT_TYPE_PIXELATE:
                     screen_rainbow_effect_pixelate(origen,destino,ancho,alto);
                 break;
@@ -3775,4 +4083,5 @@ void screen_fx_enable(void)
 void screen_fx_disable(void)
 {
     screen_special_effects_enabled.v=0;
+    screen_rainbow_effect_fire_free();
 }

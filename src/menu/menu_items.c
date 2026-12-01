@@ -32,6 +32,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
 #include <unistd.h>
 #include <time.h>
 #include <stdarg.h>
@@ -168,6 +169,7 @@
 #include "scorpion.h"
 #include "atmturbo.h"
 #include "screen_fx.h"
+#include "extra_apps.h"
 
 #ifdef COMPILE_ALSA
 #include "audioalsa.h"
@@ -19273,8 +19275,9 @@ void menu_display_window_list_item(MENU_ITEM_PARAMETERS)
 
                 //TODO: esto funciona aunque no estoy del todo seguro que vaya a ir bien siempre...
                 clicked_on_background_windows=1;
-                //which_window_clicked_on_background=ventana;
-                strcpy(which_window_name_clicked_on_background,ventana->geometry_name);
+
+                //strcpy(which_window_name_clicked_on_background,ventana->geometry_name);
+                zxvision_set_which_window_name_clicked_on_background(ventana);
 
                 //Decir que hay que salir de aqui yendo a background, pero sin tener que dejar flag de background para la siguiente ventana
                 menu_display_window_conmutar_ventana=1;
@@ -49261,6 +49264,13 @@ void menu_toys(MENU_ITEM_PARAMETERS)
 
 
 
+        //Testeo extra apps
+        menu_add_item_menu_en_es_ca(array_menu_toys,MENU_OPCION_NORMAL,menu_extra_apps,NULL,
+            "Extra Apps","Extra Apps","Extra Apps");
+        menu_add_item_menu_se_cerrara(array_menu_toys);
+        menu_add_item_menu_genera_ventana(array_menu_toys);
+
+
 
         menu_add_item_menu_separator(array_menu_toys);
 
@@ -49492,8 +49502,9 @@ void menu_process_switcher_handle_click(zxvision_window *ventana)
 
             //TODO: esto funciona aunque no estoy del todo seguro que vaya a ir bien siempre...
             clicked_on_background_windows=1;
-            //which_window_clicked_on_background=ventana_pulsada;
-            strcpy(which_window_name_clicked_on_background,ventana_pulsada->geometry_name);
+
+            //strcpy(which_window_name_clicked_on_background,ventana_pulsada->geometry_name);
+            zxvision_set_which_window_name_clicked_on_background(ventana_pulsada);
 
             //Decir que hay que salir de aqui yendo a background, pero sin tener que dejar flag de background para la siguiente ventana
             menu_process_switcher_conmutar_ventana=1;
@@ -51681,6 +51692,342 @@ int menu_inicio_mostrar_main_menu(int salir_menu)
     return salir_menu;
 
 }
+
+//La ventana raiz se abre sola; cada app cargada conserva su propia ventana.
+zxvision_window zxvision_window_extra_apps;
+static zxvision_window *menu_extra_apps_window=&zxvision_window_extra_apps;
+
+typedef struct {
+    zxvision_window *window;
+    extra_apps_forth *forth;
+    char geometry_name[MAX_NAME_WINDOW_GEOMETRY];
+} menu_extra_app_instance;
+
+static menu_extra_app_instance *menu_extra_apps_instances=NULL;
+static size_t menu_extra_apps_count=0;
+
+//Busca la instancia por la direccion estable de su ventana.
+static menu_extra_app_instance *menu_extra_apps_find(zxvision_window *window)
+{
+    size_t i;
+
+    for (i=0;i<menu_extra_apps_count;i++) {
+        if (menu_extra_apps_instances[i].window==window) return &menu_extra_apps_instances[i];
+    }
+
+    return NULL;
+}
+
+//Primitivas de dibujo llamadas desde Forth.
+static void menu_extra_apps_draw_char(void *window,int x,int y,int character)
+{
+    zxvision_window *w=(zxvision_window *)window;
+
+    if (x>=0 && y>=0 && x<w->visible_width-1 && y<w->visible_height-2)
+        zxvision_print_char_defaults(w,x,y,(char)character);
+}
+
+static void menu_extra_apps_draw_pixel(void *window,int x,int y,int color)
+{
+    if (x>=0 && y>=0) zxvision_putpixel((zxvision_window *)window,x,y,color);
+}
+
+//Ejecuta una entrada y detiene solo la app que falle.
+static void menu_extra_apps_call(menu_extra_app_instance *instance,const char *entry,int key)
+{
+    if (instance==NULL || instance->forth==NULL) return;
+
+    if (extra_apps_forth_call(instance->forth,entry,instance->window,key,
+        menu_extra_apps_draw_char,menu_extra_apps_draw_pixel)!=0) {
+        printf("Extra App error: %s\n",extra_apps_forth_error(instance->forth));
+        extra_apps_forth_free(instance->forth);
+        instance->forth=NULL;
+    }
+}
+
+//Guarda la geometria particular, independiente del identificador de zxvision.
+static void menu_extra_apps_save_geometry(menu_extra_app_instance *instance)
+{
+    zxvision_window *w=instance->window;
+
+    util_add_window_geometry(instance->geometry_name,w->x,w->y,w->visible_width,w->visible_height,
+        w->is_minimized,w->is_maximized,w->width_before_max_min_imize,w->height_before_max_min_imize);
+}
+
+//Retira las apps cerradas desde otros menus de zxvision.
+static void menu_extra_apps_prune_closed(void)
+{
+    size_t i=0;
+
+    while (i<menu_extra_apps_count) {
+        menu_extra_app_instance *instance=&menu_extra_apps_instances[i];
+
+        if (zxvision_if_window_already_exists(instance->window)) {
+            i++;
+            continue;
+        }
+
+        menu_extra_apps_save_geometry(instance);
+        extra_apps_forth_free(instance->forth);
+        free(instance->window);
+        memmove(instance,instance+1,(menu_extra_apps_count-i-1)*sizeof(*instance));
+        menu_extra_apps_count--;
+    }
+}
+
+//Retira la instancia antes de destruir la ventana para que el overlay no la use.
+static void menu_extra_apps_close(menu_extra_app_instance *instance)
+{
+    size_t index=(size_t)(instance-menu_extra_apps_instances);
+    zxvision_window *window=instance->window;
+    extra_apps_forth *forth=instance->forth;
+
+    menu_extra_apps_save_geometry(instance);
+    memmove(instance,instance+1,(menu_extra_apps_count-index-1)*sizeof(*instance));
+    menu_extra_apps_count--;
+
+    //zxvision_destroy_window presupone que la ventana está arriba del todo.
+    zxvision_activate_this_window(window);
+    zxvision_destroy_window(window);
+    extra_apps_forth_free(forth);
+    free(window);
+}
+
+//Convierte el nombre interno de la aplicación en una clave estable de geometría.
+static void menu_extra_apps_geometry_name(const char *app_name,char *name,size_t size)
+{
+    size_t used;
+
+    snprintf(name,size,"extrapps-");
+    used=strlen(name);
+
+    while (*app_name && used+1<size) {
+        unsigned char c=(unsigned char)*app_name++;
+        name[used++]=isalnum(c) ? (char)tolower(c) : '-';
+    }
+
+    if (used==strlen("extrapps-")) name[used++]='a';
+    name[used]=0;
+}
+
+//El overlay de la raiz actualiza una vez cada app, sin callbacks por ventana.
+static void menu_extra_apps_overlay(void)
+{
+    size_t i;
+
+    menu_speech_set_tecla_pulsada();
+
+    menu_extra_apps_prune_closed();
+
+    if (!menu_extra_apps_window->is_minimized) {
+        zxvision_print_string_defaults_fillspc_format(menu_extra_apps_window,1,0,"L: load Extra App");
+        zxvision_print_string_defaults_fillspc_format(menu_extra_apps_window,1,1,"Open apps: %d",(int)menu_extra_apps_count);
+        zxvision_draw_window_contents(menu_extra_apps_window);
+    }
+
+    for (i=0;i<menu_extra_apps_count;i++) {
+        menu_extra_app_instance *instance=&menu_extra_apps_instances[i];
+        zxvision_window *window=instance->window;
+
+        if (window->is_minimized) continue;
+
+        if (extra_apps_forth_has_word(instance->forth,"ON-PIXEL-REDRAW")) {
+            //El framebuffer de texto se dibuja antes; sus espacios pueden borrar píxeles.
+            zxvision_draw_window_contents(window);
+
+            if (window->dirty_user_must_draw_contents) {
+                printf("Dirty extra app %ld\n",i);
+                menu_extra_apps_call(instance,"ON-PIXEL-REDRAW",0);
+                if (instance->forth!=NULL) window->dirty_user_must_draw_contents=0;
+            }
+
+            menu_extra_apps_call(instance,"ON-OVERLAY",0);
+        } else {
+            if (extra_apps_forth_has_word(instance->forth,"ON-OVERLAY")) {
+                zxvision_clear_window_contents(window);
+                menu_extra_apps_call(instance,"ON-OVERLAY",0);
+            }
+
+            zxvision_draw_window_contents(window);
+        }
+    }
+}
+
+//Carga una app de disco y crea su ventana con geometria propia.
+static zxvision_window *menu_extra_apps_load(void)
+{
+    char path[PATH_MAX]="";
+    char title[128];
+    char geometry_name[MAX_NAME_WINDOW_GEOMETRY];
+    char *filters[]={"zesaruxapp",NULL};
+    int x,y,width,height,is_minimized,is_maximized,old_width,old_height;
+    extra_apps_forth *forth;
+    zxvision_window *window;
+    menu_extra_app_instance *resized;
+    menu_extra_app_instance *instance;
+
+    if (menu_filesel("Select Extra App",filters,path)!=1) return NULL;
+
+    forth=extra_apps_forth_load_binary(path);
+    if (forth==NULL) {
+        if (extra_apps_binary_required_parser_version(path)>EXTRA_APPS_PARSER_VERSION)
+            menu_warn_message("Extra app requires a newer ZEsarUX");
+        else
+            menu_warn_message("Could not load extra app file");
+        return NULL;
+    }
+
+    //Ejecutar las instrucciones principales de la aplicación compilada.
+    if (extra_apps_forth_run(forth)!=0) {
+        printf("Extra App error: %s\n",extra_apps_forth_error(forth));
+        extra_apps_forth_free(forth);
+        return NULL;
+    }
+
+    window=calloc(1,sizeof(*window));
+    if (window==NULL) {
+        extra_apps_forth_free(forth);
+        menu_warn_message("Not enough memory for Extra App");
+        return NULL;
+    }
+
+    resized=realloc(menu_extra_apps_instances,(menu_extra_apps_count+1)*sizeof(*resized));
+    if (resized==NULL) {
+        free(window);
+        extra_apps_forth_free(forth);
+        menu_warn_message("Not enough memory for Extra App");
+        return NULL;
+    }
+
+    menu_extra_apps_instances=resized;
+    instance=&menu_extra_apps_instances[menu_extra_apps_count];
+    instance->window=window;
+    instance->forth=NULL;
+    menu_extra_apps_geometry_name(extra_apps_forth_name(forth),geometry_name,sizeof(geometry_name));
+    snprintf(instance->geometry_name,sizeof(instance->geometry_name),"%s",geometry_name);
+
+    if (!util_find_window_geometry(geometry_name,&x,&y,&width,&height,
+        &is_minimized,&is_maximized,&old_width,&old_height)) {
+        width=20;
+        height=15;
+        x=menu_center_x()-width/2;
+        y=menu_center_y()-height/2;
+        old_width=width;
+        old_height=height;
+    }
+
+    snprintf(title,sizeof(title),"%s",extra_apps_forth_name(forth));
+    zxvision_new_window_gn_cim(window,x,y,width,height,width-1,height-2,title,
+        "extraapps",is_minimized,is_maximized,old_width,old_height);
+    window->can_be_backgrounded=1;
+    menu_extra_apps_count++;
+    zxvision_activate_this_window(window);
+    zxvision_draw_window(window);
+
+    if (extra_apps_forth_call(forth,"INIT",window,0,
+        menu_extra_apps_draw_char,menu_extra_apps_draw_pixel)!=0) {
+        printf("Extra App error: %s\n",extra_apps_forth_error(forth));
+        extra_apps_forth_free(forth);
+        menu_extra_apps_close(instance);
+        return NULL;
+    }
+
+    instance->forth=forth;
+    window->dirty_user_must_draw_contents=1;
+    return window;
+}
+
+//Abre solo la raiz y enruta el teclado a la ventana que tiene el foco.
+void menu_extra_apps(MENU_ITEM_PARAMETERS)
+{
+    zxvision_window *focus=&zxvision_window_extra_apps;
+    menu_extra_app_instance *instance;
+    z80_byte key;
+    int exit_loop=0;
+
+    menu_espera_no_tecla();
+
+    if (!menu_multitarea) {
+        menu_warn_message("This window needs multitask enabled");
+        return;
+    }
+
+    menu_extra_apps_prune_closed();
+
+    if (!zxvision_if_window_already_exists(menu_extra_apps_window)) {
+        int x,y,width,height,is_minimized,is_maximized,old_width,old_height;
+
+        if (!util_find_window_geometry("extraapps",&x,&y,&width,&height,
+            &is_minimized,&is_maximized,&old_width,&old_height)) {
+            width=30;
+            height=20;
+            x=menu_center_x()-width/2;
+            y=menu_center_y()-height/2;
+            old_width=width;
+            old_height=height;
+        }
+
+        zxvision_new_window_gn_cim(menu_extra_apps_window,x,y,width,height,width-1,height-2,
+            "Extra Apps","extraapps",is_minimized,is_maximized,old_width,old_height);
+        menu_extra_apps_window->can_be_backgrounded=1;
+    }
+
+    instance=menu_extra_apps_find(which_window_pointer_clicked_on_background);
+    if (instance!=NULL) focus=instance->window;
+
+    zxvision_activate_this_window(focus);
+    zxvision_draw_window(focus);
+    zxvision_set_window_overlay(menu_extra_apps_window,menu_extra_apps_overlay);
+
+    if (zxvision_currently_restoring_windows_on_start) return;
+
+    do {
+        key=zxvision_common_getkey_refresh();
+        instance=menu_extra_apps_find(focus);
+
+        switch (key) {
+            case 'l':
+            {
+                zxvision_window *loaded=menu_extra_apps_load();
+                if (loaded!=NULL) focus=loaded;
+                break;
+            }
+
+            case 2:
+            case 3:
+                exit_loop=1;
+                break;
+
+            default:
+                if (instance!=NULL) menu_extra_apps_call(instance,"ON-KEY",key);
+
+                //Los cursores del juego no deben desplazar la ventana.
+                if (key>=8 && key<=11 && instance!=NULL && instance->forth!=NULL) break;
+                zxvision_handle_cursors_pgupdn_opqa_wskl(focus,key);
+                break;
+        }
+    } while (!exit_loop);
+
+    instance=menu_extra_apps_find(focus);
+
+    if (key==3) {
+        if (instance!=NULL) menu_extra_apps_save_geometry(instance);
+        else util_add_window_geometry_compact(menu_extra_apps_window);
+
+        zxvision_message_put_window_background();
+    } else {
+        if (instance!=NULL) {
+            menu_extra_apps_close(instance);
+        } else {
+            //Al cerrar la raiz se cierran tambien sus apps y sus overlays.
+            while (menu_extra_apps_count>0) menu_extra_apps_close(&menu_extra_apps_instances[0]);
+            util_add_window_geometry_compact(menu_extra_apps_window);
+            zxvision_activate_this_window(menu_extra_apps_window);
+            zxvision_destroy_window(menu_extra_apps_window);
+        }
+    }
+}
+
 
 void set_f_functions_depending_on_driver(void)
 {

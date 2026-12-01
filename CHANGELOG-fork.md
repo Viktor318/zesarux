@@ -218,6 +218,12 @@ upstream `main` branch; v13.1-B1-hu.1 is based on 13.1 Beta 1). The changes of Z
 
 ### Upstream
 
+- Merged the upstream state of 2026-12-01 (23 commits): two new FX display
+  effects (*Sphere*, *Fire*), improved *Magnetic Field* and *Pixelate*, the
+  effects follow the mouse correctly; **Extra Apps** (experimental, Toys
+  menu: small Forth programs in their own window; the interface translated
+  to Hungarian too). The effect names stay in English, like the other FX
+  effects.
 - Merged the upstream state of 2026-11-28 (4 commits): **machine
   description** (*Machine description* in the Debug menu and in the context
   menu of the desktop icons: a short description of the running machine);

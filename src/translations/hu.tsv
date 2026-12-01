@@ -4626,3 +4626,10 @@ The Czerweny CZ 1500 is an Argentine ZX81-compatible computer in the CZ series, 
 The Czerweny CZ 1000 Plus is an updated Argentine ZX81-compatible computer with a revised keyboard and case, retaining the monochrome CZ software environment. The Plus revision updates the user-facing hardware while keeping ZX81-family software in reach. Its firmware remains relevant to keyboard and BASIC compatibility.	A Czerweny CZ 1000 Plus frissített argentin, ZX81-kompatibilis számítógép, átdolgozott billentyűzettel és házzal, az egyszínű CZ-programkörnyezet megtartásával. A Plus változat a felhasználó által használt hardvert frissíti, a ZX81-családba tartozó programok elérhetősége mellett. A firmware-je a billentyűzet és a BASIC kompatibilitása szempontjából számít.	window text
 The Czerweny CZ 1500 Plus is an updated Argentine ZX81-compatible model with revised packaging and keyboard, retaining its monochrome BASIC environment. It is the Plus revision of the CZ 1500 in Czerweny's Argentine range. Its distinct case and firmware warrant a separate machine choice for accurate emulation.	A Czerweny CZ 1500 Plus frissített argentin, ZX81-kompatibilis gép, átdolgozott házzal és billentyűzettel, az egyszínű BASIC-környezet megtartásával. A Czerweny argentin kínálatában a CZ 1500 Plus változata. A saját háza és firmware-je miatt a pontos emulációhoz külön gépként kell kiválasztani.	window text
 No description for this machine.	Ehhez a géphez nincs leírás.	window text
+Extra Apps	Extra alkalmazások	item
+Select Extra App	Extra alkalmazás kiválasztása	window title
+L: load Extra App	L: extra alkalmazás betöltése	window text
+Open apps: %d	Nyitott alkalmazások: %d	window text
+Could not load extra app file	Nem sikerült betölteni az extra alkalmazás fájlját	message
+Extra app requires a newer ZEsarUX	Az extra alkalmazáshoz a ZEsarUX újabb változata kell	message
+Not enough memory for Extra App	Nincs elég memória az extra alkalmazáshoz	message
