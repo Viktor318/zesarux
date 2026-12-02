@@ -221,10 +221,15 @@ fejlesztői változata; a v13.1-B1-hu.1 a 13.1 Beta 1-re épül). A ZEsarUX saj�
 
 ### Upstream
 
+- Beolvasztva az upstream 2026-12-02-i állapota (11 commit): az **Extra
+  alkalmazások** két menüpontja az Extrák menüben (*Extra alkalmazások
+  listája*, *Extra alkalmazás betöltése*); az alkalmazások saját
+  ablakméretet és címet adhatnak meg, hangot adhatnak ki (TONE), nagyobb
+  tömböket és szövegkezelést kaptak; javítva az ablakok helyének mentése.
 - Beolvasztva az upstream 2026-12-01-i állapota (23 commit): két új FX
   videóeffekt (*Sphere*, *Fire*), javított *Magnetic Field* és *Pixelate*,
   az effektek jól követik az egeret; **Extra alkalmazások** (kísérleti,
-  Halogatás menü: kis Forth-programok saját ablakban; a felület magyarul
+  Extrák menü: kis Forth-programok saját ablakban; a felület magyarul
   is). Az effektek neve – mint a többi FX-effekté – angolul marad.
 - Beolvasztva az upstream 2026-11-28-i állapota (4 commit): **gépleírás**
   (*Gép leírása* a Hibakeresés menüben és a ZX Desktop ikonjainak helyi

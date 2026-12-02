@@ -218,9 +218,14 @@ upstream `main` branch; v13.1-B1-hu.1 is based on 13.1 Beta 1). The changes of Z
 
 ### Upstream
 
+- Merged the upstream state of 2026-12-02 (11 commits): the two **Extra
+  Apps** menu items in the Extras menu (*Extra Apps Info*, *Extra App
+  Load*); apps can declare their own window size and title, play tones
+  (TONE), and got larger arrays and string handling; fixed saving the window
+  geometry.
 - Merged the upstream state of 2026-12-01 (23 commits): two new FX display
   effects (*Sphere*, *Fire*), improved *Magnetic Field* and *Pixelate*, the
-  effects follow the mouse correctly; **Extra Apps** (experimental, Toys
+  effects follow the mouse correctly; **Extra Apps** (experimental, Extras
   menu: small Forth programs in their own window; the interface translated
   to Hungarian too). The effect names stay in English, like the other FX
   effects.

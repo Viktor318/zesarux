@@ -4628,8 +4628,9 @@ The Czerweny CZ 1500 Plus is an updated Argentine ZX81-compatible model with rev
 No description for this machine.	Ehhez a géphez nincs leírás.	window text
 Extra Apps	Extra alkalmazások	item
 Select Extra App	Extra alkalmazás kiválasztása	window title
-L: load Extra App	L: extra alkalmazás betöltése	window text
 Open apps: %d	Nyitott alkalmazások: %d	window text
 Could not load extra app file	Nem sikerült betölteni az extra alkalmazás fájlját	message
 Extra app requires a newer ZEsarUX	Az extra alkalmazáshoz a ZEsarUX újabb változata kell	message
 Not enough memory for Extra App	Nincs elég memória az extra alkalmazáshoz	message
+Extra Apps Info	Extra alkalmazások listája	item
+Extra App Load	Extra alkalmazás betöltése	item

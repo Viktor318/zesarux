@@ -26,33 +26,42 @@
 #define EXTRA_APPS_STACK_SIZE 256
 #define EXTRA_APPS_TOKEN_SIZE 256
 #define EXTRA_APPS_APP_NAME_SIZE 128
+#define EXTRA_APPS_VARIABLE_CELLS 512
 #define EXTRA_APPS_BINARY_FORMAT_VERSION 1
 #define EXTRA_APPS_PARSER_VERSION 1
 
 typedef struct extra_apps_forth extra_apps_forth;
 
-/* El anfitrión dibuja en la ventana asociada a esta instancia. */
+/* Interfaz con el anfitrión: añadir futuras integraciones mediante callbacks
+   para que el intérprete Forth siga siendo independiente de ZEsarUX. */
 typedef void (*extra_apps_draw_char)(void *window, int x, int y, int character);
 typedef void (*extra_apps_draw_pixel)(void *window, int x, int y, int color);
+typedef void (*extra_apps_play_tone)(int frequency, int duration);
 
 /* Devuelve NULL si el archivo no se puede cargar o tokenizar. */
-extra_apps_forth *extra_apps_forth_load(const char *path);
+extern extra_apps_forth *extra_apps_forth_load(const char *path);
 /* Formato binario versionado para distribuir aplicaciones compiladas. */
-extra_apps_forth *extra_apps_forth_load_binary(const char *path);
+extern extra_apps_forth *extra_apps_forth_load_binary(const char *path);
 /* Nombre público definido por APP-NAME dentro de la aplicación. */
-const char *extra_apps_forth_name(const extra_apps_forth *forth);
-unsigned int extra_apps_binary_required_parser_version(const char *path);
-int extra_apps_forth_save_binary(const extra_apps_forth *forth, const char *path);
-int extra_apps_forth_save_binary_min_version(const extra_apps_forth *forth,
+extern const char *extra_apps_forth_name(const extra_apps_forth *forth);
+/* Título visible definido por APP-TITLE dentro de la aplicación. */
+extern const char *extra_apps_forth_title(const extra_apps_forth *forth);
+/* Devuelve el tamaño de ventana solicitado por la aplicación. */
+extern void extra_apps_forth_window_size(const extra_apps_forth *forth,int *width,int *height);
+extern unsigned int extra_apps_binary_required_parser_version(const char *path);
+extern int extra_apps_forth_save_binary(const extra_apps_forth *forth, const char *path);
+extern int extra_apps_forth_save_binary_min_version(const extra_apps_forth *forth,
                                               const char *path, unsigned int min_parser_version);
 /* Devuelve 0 si termina correctamente y -1 ante un error. */
-int extra_apps_forth_run(extra_apps_forth *forth);
+extern int extra_apps_forth_run(extra_apps_forth *forth);
 /* Ejecuta una palabra de entrada, si existe, con su ventana y tecla actuales. */
-int extra_apps_forth_call(extra_apps_forth *forth, const char *word, void *window,
+extern int extra_apps_forth_call(extra_apps_forth *forth, const char *word, void *window,
                           int key, extra_apps_draw_char draw_char,
                           extra_apps_draw_pixel draw_pixel);
-int extra_apps_forth_has_word(extra_apps_forth *forth, const char *word);
-const char *extra_apps_forth_error(const extra_apps_forth *forth);
-void extra_apps_forth_free(extra_apps_forth *forth);
+extern int extra_apps_forth_has_word(extra_apps_forth *forth, const char *word);
+/* Asocia el generador de tonos del anfitrión a esta aplicación. */
+extern void extra_apps_forth_set_tone_callback(extra_apps_forth *forth, extra_apps_play_tone callback);
+extern const char *extra_apps_forth_error(const extra_apps_forth *forth);
+extern void extra_apps_forth_free(extra_apps_forth *forth);
 
 #endif
