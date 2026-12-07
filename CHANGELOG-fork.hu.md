@@ -58,6 +58,13 @@ fejlesztői változata; a v13.1-B1-hu.1 a 13.1 Beta 1-re épül). A ZEsarUX saj�
   építeni. Viktor mérése szerint Windowson a 28 MHz-es Next kb. 20%-kal
   kevesebb CPU-t használ (egy magra vetítve kb. 49% helyett kb. 39%).
 
+- **Csak a változott képrész megy fel a videokártyára** (SDL2): eddig minden
+  képkockában az egész ablak képe felment (ZX Desktoppal Full HD-n 8 MB), most
+  csak a 32×32 képpontos darabok közül azok, amelyek változtak (a Next-en ZX
+  Desktoppal kb. 1 MB). Windowson kicsi a nyereség (kb. 0,3 ms/képkocka), mert
+  a videokártya gyorsan veszi fel a képet. Kikapcsolható:
+  `--sdl-full-texture-upload`.
+
 ### Hang
 
 - **Nem csúszkál a hang magassága** (jó minőségű hang): a hangpuffer

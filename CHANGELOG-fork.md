@@ -58,6 +58,13 @@ upstream `main` branch; v13.1-B1-hu.1 is based on 13.1 Beta 1). The changes of Z
   instruction. Viktor's measurement on Windows: the 28 MHz Next uses about 20%
   less CPU (about 39% of one core instead of about 49%).
 
+- **Only the changed part of the picture goes to the video card** (SDL2):
+  until now the whole window picture was uploaded every frame (8 MB with the
+  ZX Desktop at Full HD); now only the changed 32×32 pixel tiles (about 1 MB
+  on the Next with the ZX Desktop). The gain on Windows is small (about
+  0.3 ms per frame), as the video card takes the picture quickly. Can be
+  disabled with `--sdl-full-texture-upload`.
+
 ### Sound
 
 - **The pitch no longer slides** (high quality sound): the speed adjustment

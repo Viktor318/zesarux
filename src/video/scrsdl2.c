@@ -78,6 +78,22 @@ unsigned char *scrsdl_pixeles;
 
 SDL_Texture *scrsdl_texture;
 
+/* Subida parcial a la textura (fork). Antes en cada frame se subia la imagen entera de la ventana (con ZX Desktop
+   a 1920x1080 son 8 MB por frame, unos 400 MB/s), aunque solo cambiara la zona de la maquina. Ahora la imagen
+   se divide en teselas de 32x32 pixeles; cada putpixel marca su tesela, y al refrescar solo se suben las teselas
+   marcadas (por filas de teselas, los tramos seguidos de una vez). Se sube todo cuando se ha creado la imagen de
+   nuevo, cuando el renderer ha perdido la textura, y con tamano forzado o color de 8 bits */
+#define SCRSDL_TESELA_BITS 5
+static unsigned char *scrsdl_teselas_sucias=NULL;
+static int scrsdl_teselas_ancho=0;
+static int scrsdl_teselas_alto=0;
+static int scrsdl_subir_todo=1;
+
+//Desactivar la subida parcial (siempre todo): scrsdl_subida_parcial=0, --sdl-full-texture-upload (settings.c)
+
+//Bytes subidos a la textura en el ultimo refresco (para el diagnostico)
+long scrsdl_bytes_subidos=0;
+
 
 SDL_Renderer *renderer;
 
@@ -126,6 +142,12 @@ static void scrsdl_libera_imagen(void)
         free(scrsdl_pixeles);
         scrsdl_pixeles=NULL;
     }
+    if (scrsdl_teselas_sucias!=NULL) {
+        free(scrsdl_teselas_sucias);
+        scrsdl_teselas_sucias=NULL;
+    }
+    scrsdl_teselas_ancho=scrsdl_teselas_alto=0;
+    scrsdl_subir_todo=1;
 }
 
 //Distribuir la ventana segun su tamano actual y crear la imagen. Retorna 0 si ok
@@ -196,6 +218,12 @@ static int scrsdl_ajusta_a_ventana(void)
     scrsdl_pixeles=calloc(ancho * alto,4);
 
     if (scrsdl_texture==NULL || scrsdl_pixeles==NULL) return 1;
+
+    //Teselas para la subida parcial; si no hay memoria, se sube siempre todo
+    scrsdl_teselas_ancho=(ancho+(1<<SCRSDL_TESELA_BITS)-1)>>SCRSDL_TESELA_BITS;
+    scrsdl_teselas_alto=(alto+(1<<SCRSDL_TESELA_BITS)-1)>>SCRSDL_TESELA_BITS;
+    scrsdl_teselas_sucias=calloc(scrsdl_teselas_ancho*scrsdl_teselas_alto,1);
+    scrsdl_subir_todo=1;
 
     scrsdl_imagen_ancho=ancho;
     scrsdl_imagen_alto=alto;
@@ -418,6 +446,10 @@ void scrsdl_putpixel_final_rgb8(int x,int y,unsigned int color_rgb)
 
     Uint8 *p = (Uint8 *)scrsdl_pixeles + (y * ancho + x);
 
+    if (scrsdl_teselas_sucias!=NULL && !scr_sdl_force_size.v) {
+        scrsdl_teselas_sucias[(y>>SCRSDL_TESELA_BITS)*scrsdl_teselas_ancho+(x>>SCRSDL_TESELA_BITS)]=1;
+    }
+
 
     //Usamos color rgb 8 bits: 3 bits Red, 3 bits Green, 2 bits Blue : RRRGGGBB
     unsigned char r,g,b;
@@ -435,6 +467,10 @@ void scrsdl_putpixel_final_rgb(int x,int y,unsigned int color_rgb)
     if (!scrsdl_ancho_imagen_putpixel(x,y,&ancho)) return;
 
     Uint8 *p = (Uint8 *)scrsdl_pixeles + (y * ancho + x) * 4;
+
+    if (scrsdl_teselas_sucias!=NULL && !scr_sdl_force_size.v) {
+        scrsdl_teselas_sucias[(y>>SCRSDL_TESELA_BITS)*scrsdl_teselas_ancho+(x>>SCRSDL_TESELA_BITS)]=1;
+    }
 
 
     if (screen_rgb_8bit) {
@@ -743,6 +779,54 @@ static Uint32 *scrsdl_aplica_suavizado(int ancho,int alto)
     return scrsdl_pixeles_suave;
 }
 
+//Subir a la textura la imagen entera o solo las teselas cambiadas (ver scrsdl_teselas_sucias)
+static void scrsdl_sube_textura(int ancho,int bytes_por_pixel)
+{
+    int alto=(scr_sdl_force_size.v ? scr_sdl_force_size_height : scrsdl_imagen_alto);
+
+    if (scrsdl_subir_todo || !scrsdl_subida_parcial || scrsdl_teselas_sucias==NULL || scr_sdl_force_size.v || ancho!=scrsdl_imagen_ancho) {
+        SDL_UpdateTexture(scrsdl_texture, NULL, scrsdl_pixeles, ancho * bytes_por_pixel);
+        scrsdl_bytes_subidos=(long)ancho*alto*bytes_por_pixel;
+        scrsdl_subir_todo=0;
+        if (scrsdl_teselas_sucias!=NULL) memset(scrsdl_teselas_sucias,0,scrsdl_teselas_ancho*scrsdl_teselas_alto);
+        return;
+    }
+
+    long bytes=0;
+    int tx,ty;
+    for (ty=0;ty<scrsdl_teselas_alto;ty++) {
+        unsigned char *fila=&scrsdl_teselas_sucias[ty*scrsdl_teselas_ancho];
+        tx=0;
+        while (tx<scrsdl_teselas_ancho) {
+            if (!fila[tx]) {
+                tx++;
+                continue;
+            }
+
+            //Tramo de teselas seguidas cambiadas
+            int inicio=tx;
+            while (tx<scrsdl_teselas_ancho && fila[tx]) {
+                fila[tx]=0;
+                tx++;
+            }
+
+            SDL_Rect zona;
+            zona.x=inicio<<SCRSDL_TESELA_BITS;
+            zona.y=ty<<SCRSDL_TESELA_BITS;
+            zona.w=(tx<<SCRSDL_TESELA_BITS)-zona.x;
+            zona.h=1<<SCRSDL_TESELA_BITS;
+            if (zona.x+zona.w>ancho) zona.w=ancho-zona.x;
+            if (zona.y+zona.h>alto) zona.h=alto-zona.y;
+            if (zona.w<=0 || zona.h<=0) continue;
+
+            SDL_UpdateTexture(scrsdl_texture, &zona, scrsdl_pixeles+((long)zona.y*ancho+zona.x)*bytes_por_pixel, ancho * bytes_por_pixel);
+            bytes +=(long)zona.w*zona.h*bytes_por_pixel;
+        }
+    }
+
+    scrsdl_bytes_subidos=bytes;
+}
+
 void scrsdl_refresca_pantalla_solo_driver(void)
 {
 
@@ -756,17 +840,20 @@ void scrsdl_refresca_pantalla_solo_driver(void)
 
     if (scrsdl_pixeles==NULL || scrsdl_texture==NULL) return;
 
+    int bytes_por_pixel=(scr_sdl_8bits_color.v ? 1 : 4);
+
     if (scr_sdl_8bits_color.v) {
-        SDL_UpdateTexture(scrsdl_texture, NULL, scrsdl_pixeles, ancho);
+        scrsdl_sube_textura(ancho,bytes_por_pixel);
     }
     else {
         Uint32 *suave=NULL;
         if (!scr_sdl_force_size.v && ancho==scrsdl_imagen_ancho) suave=scrsdl_aplica_suavizado(scrsdl_imagen_ancho,scrsdl_imagen_alto);
-        SDL_UpdateTexture(scrsdl_texture, NULL, scrsdl_pixeles, ancho * 4);
+        scrsdl_sube_textura(ancho,bytes_por_pixel);
         //La zona de la maquina suavizada, encima
         if (suave!=NULL) {
             SDL_Rect zona={0,0,scrsdl_suave_zona_ancho,scrsdl_suave_zona_alto};
             SDL_UpdateTexture(scrsdl_texture, &zona, suave, scrsdl_suave_zona_ancho * 4);
+            scrsdl_bytes_subidos +=(long)scrsdl_suave_zona_ancho*scrsdl_suave_zona_alto*4;
         }
     }
     SDL_RenderClear(renderer);
@@ -2139,6 +2226,11 @@ void scrsdl_actualiza_tablas_teclado(void)
 
 		//Si se ha dejado de redimensionar la ventana
 		//if (event.type!=SDL_WINDOWEVENT_SIZE_CHANGED) {
+
+		//El renderer ha perdido el contenido de las texturas (Direct3D: cambio de modo, bloqueo...): subir todo
+		if (event.type==SDL_RENDER_TARGETS_RESET || event.type==SDL_RENDER_DEVICE_RESET) {
+			scrsdl_subir_todo=1;
+		}
 
 		if (event.type==SDL_WINDOWEVENT) {
 			//printf("SDL_WINDOWEVENT. event=%d\n",event.window.event);

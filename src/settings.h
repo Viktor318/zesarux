@@ -226,6 +226,7 @@ extern z80_bit zxvision_setting_use_speccy_keys;
 extern z80_bit sms_swap_controls;
 
 extern z80_bit scr_sdl_8bits_color;
+extern int scrsdl_subida_parcial;
 
 extern z80_bit scr_sdl_force_size;
 extern int scr_sdl_force_size_width;
