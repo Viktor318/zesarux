@@ -51,6 +51,13 @@ upstream `main` branch; v13.1-B1-hu.1 is based on 13.1 Beta 1). The changes of Z
   buttons, and F5, still open it. Until now a click inside the picture opened
   it too, unless the Kempston mouse or the lightgun was on.
 
+### Speed
+
+- **Faster Windows build (LTO):** the compiler optimizes the whole program at
+  once, so it can inline the many small functions called on every
+  instruction. Viktor's measurement on Windows: the 28 MHz Next uses about 20%
+  less CPU (about 39% of one core instead of about 49%).
+
 ### Sound
 
 - **The pitch no longer slides** (high quality sound): the speed adjustment

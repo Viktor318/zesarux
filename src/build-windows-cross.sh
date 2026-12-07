@@ -83,7 +83,12 @@ export PATH="$WORK/bin:$PATH"
 
 # Optimizacion -O2: sin ella (configure no pone ninguna) la emulacion de maquinas pesadas como
 # la Next no llega a los 50 FPS en equipos lentos
-CFLAGS="-O2 -DMAX_PATH=260" ./configure.cross --c-compiler $HOST-gcc --enable-sdl2 \
+# Y optimizacion en el enlazado (LTO): el compilador ve el programa entero y puede integrar las muchas funciones
+# pequenas de otros ficheros que se llaman en cada instruccion (medido con la Next a 28 MHz: un 13% menos de
+# tiempo de emulacion). ZESARUX_NO_LTO=1 para compilar sin ella
+OPT_LTO="-flto=auto"
+if [ "${ZESARUX_NO_LTO:-0}" = "1" ]; then OPT_LTO=""; fi
+CFLAGS="-O2 $OPT_LTO -DMAX_PATH=260" LDFLAGS="-O2 $OPT_LTO" ./configure.cross --c-compiler $HOST-gcc --enable-sdl2 \
     --disable-pulse --disable-alsa --disable-xwindows --disable-curses --disable-cursesw \
     --disable-fbdev --disable-dsp --disable-onebitspeaker --disable-linuxrealjoystick \
     --disable-aa --disable-caca --disable-sndfile

@@ -51,6 +51,13 @@ fejlesztői változata; a v13.1-B1-hu.1 a 13.1 Beta 1-re épül). A ZEsarUX saj�
   F5-tel továbbra is megnyílik. Eddig a gép képébe kattintás is megnyitotta,
   hacsak nem volt bekapcsolva a Kempston egér vagy a fénypisztoly.
 
+### Sebesség
+
+- **Gyorsabb Windows-build (LTO):** a fordító a teljes programot egyben
+  optimalizálja, így az utasításonként meghívott sok kis függvényt is be tudja
+  építeni. Viktor mérése szerint Windowson a 28 MHz-es Next kb. 20%-kal
+  kevesebb CPU-t használ (egy magra vetítve kb. 49% helyett kb. 39%).
+
 ### Hang
 
 - **Nem csúszkál a hang magassága** (jó minőségű hang): a hangpuffer
