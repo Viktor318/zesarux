@@ -218,6 +218,12 @@ upstream `main` branch; v13.1-B1-hu.1 is based on 13.1 Beta 1). The changes of Z
 
 ### Upstream
 
+- Merged the upstream state of 2026-12-07 (19 commits): a grid is shown
+  while moving the ZX Desktop icons, new icons and file links go to the
+  mouse position, better file type filters; Scorpion: at normal speed each
+  opcode fetch is aligned to an even T-state; Extra Apps: audio activity
+  callback, key repeat can be disabled. The fork's `pt3` and `vt2`
+  extensions stay in the Smart Load filter list.
 - Merged the upstream state of 2026-12-02 (11 commits): the two **Extra
   Apps** menu items in the Extras menu (*Extra Apps Info*, *Extra App
   Load*); apps can declare their own window size and title, play tones

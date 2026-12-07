@@ -7718,6 +7718,8 @@ void menu_draw_ext_desktop_background(int xstart_zxdesktop)
         }
     }
 
+    int centro_icono=menu_get_ext_desktop_icons_size()/2;
+
 
     for (y=yinicio;y<yinicio+alto;y++) {
 
@@ -7955,6 +7957,15 @@ void menu_draw_ext_desktop_background(int xstart_zxdesktop)
                     break;
                 }
 
+            }
+
+            int separacion_rejilla_x=ZXVISION_SEPARACION_ICONOS_AL_ORDENAR*zoom_x;
+            int separacion_rejilla_y=ZXVISION_SEPARACION_ICONOS_AL_ORDENAR*zoom_y;
+
+            //Mostrar rejilla si se arrastra un icono, centreada alrededor de un icono
+            if (david_desktop_align_to_grid_icons.v && configurable_icon_is_being_moved &&
+                (( (x+centro_icono) % separacion_rejilla_x)==0 || ( (y+centro_icono) % separacion_rejilla_y)==0) ) {
+                scr_putpixel(x,y,15);
             }
 
             //para los tipos 1 y 2
@@ -19186,37 +19197,6 @@ void zxvision_mover_icono_papelera_si_conviene(void)
         int mouse_pixel_x,mouse_pixel_y;
         menu_calculate_mouse_xy_absolute_interface_pixel(&mouse_pixel_x,&mouse_pixel_y);
 
-        /*
-        //Ver si en el destino no hay cerca la papelera
-        int mover_a_papelera=0;
-        int hay_papelera=zxvision_search_trash_configurable_icon();
-        if (hay_papelera>=0) {
-            printf("hay una papelera\n");
-            //Y siempre que no sea ya una papelera este icono
-            int indice_funcion=zxdesktop_configurable_icons_list[configurable_icon_is_being_moved_which].indice_funcion;
-            enum defined_f_function_ids id_funcion=defined_direct_functions_array[indice_funcion].id_funcion;
-
-            if (id_funcion!=F_FUNCION_DESKTOP_TRASH) {
-
-                int xpapelera=zxdesktop_configurable_icons_list[hay_papelera].pos_x;
-                int ypapelera=zxdesktop_configurable_icons_list[hay_papelera].pos_y;
-
-                //Ver si cerca
-                int deltax=util_get_absolute(mouse_pixel_x-xpapelera);
-                int deltay=util_get_absolute(mouse_pixel_y-ypapelera);
-
-                printf("Distancia a la papelera: %d,%d\n",deltax,deltay);
-
-                if (deltax<=20 && deltay<=20) {
-                    printf("Mover icono a la papelera\n");
-
-                    //Cambiarle la posicion que tenia inicial antes de ir a la papelera
-                    zxvision_set_configurable_icon_position(configurable_icon_is_being_moved_which,configurable_icon_is_being_moved_previous_x,configurable_icon_is_being_moved_previous_y);
-                    zxvision_move_configurable_icon_to_trash(configurable_icon_is_being_moved_which);
-                }
-            }
-        }
-        */
 
         //Ver si el icono se mueve a la papelera
         if (zxvision_si_icono_cerca_de_papelera(configurable_icon_is_being_moved_which,mouse_pixel_x,mouse_pixel_y)) {
@@ -29441,78 +29421,38 @@ void menu_inicio_handle_lower_icon_presses(void)
 
 }
 
-void menu_zxdesktop_add_direct_smartload(void)
+int menu_zxdesktop_add_direct_smartload(void)
 {
     //Los mismos que smartload
 
-        char *filtros[40];
+    char *filtros[]={
+        "63", "80", "81", "ace", "ay", "bin", "cas", "cdt",
+        "col", "dck", "dsk", "epr", "eprom", "flash", "m3u", "mdr", "nex", "o",
+        "p", "p81", "pok", "pzx", "rmd", "rom", "rwa", "rzx", "scl", "scr",
+        "sg", "smp", "sms", "sna", "snx", "sp", "spg", "tap",
+        "trd", "tzx", "wav", "z80", "z81", "zmenu",
+        "zsf", "zx", 0
+    };
 
-        filtros[0]="zx";
-        filtros[1]="sp";
-        filtros[2]="z80";
-        filtros[3]="sna";
+    //En el caso de estar en maquina QL, cambiamos todos los filtros por estos. Esto es el mismo comportamiento que smartload
+    if (MACHINE_IS_QL) {
+        filtros[0]="^boot";
+        filtros[1]="exe";
+        filtros[2]="exec";
+        filtros[3]="boot";
+        filtros[4]="_exe";
+        filtros[5]="_exec";
+        filtros[6]="_boot";
+        filtros[7]="_bas";
+        filtros[8]="bas";
+        filtros[9]="_scr";
+        filtros[10]="scr";
+        filtros[11]="mdv";
+        filtros[12]="img";
+        filtros[13]="win";
 
-        filtros[4]="o";
-        filtros[5]="p";
-        filtros[6]="80";
-        filtros[7]="81";
-    filtros[8]="z81";
-
-        filtros[9]="tzx";
-        filtros[10]="tap";
-
-    filtros[11]="rwa";
-    filtros[12]="smp";
-    filtros[13]="wav";
-
-    filtros[14]="epr";
-    filtros[15]="63";
-    filtros[16]="eprom";
-    filtros[17]="flash";
-
-    filtros[18]="ace";
-
-    filtros[19]="dck";
-
-    filtros[20]="cdt";
-
-    filtros[21]="ay";
-
-    filtros[22]="scr";
-
-    filtros[23]="rzx";
-
-    filtros[24]="zsf";
-
-    filtros[25]="spg";
-
-    filtros[26]="trd";
-
-    filtros[27]="nex";
-
-    filtros[28]="dsk";
-
-    filtros[29]="pzx";
-
-    filtros[30]="rom";
-
-    filtros[31]="col";
-
-    filtros[32]="sg";
-
-    filtros[33]="cas";
-
-    filtros[34]="snx";
-
-    filtros[35]="sms";
-
-    filtros[36]="bin";
-
-    filtros[37]="p81";
-
-    filtros[38]="m3u";
-
-    filtros[39]=0;
+        filtros[14]=0;
+    }
 
 
     //guardamos directorio actual
@@ -29535,6 +29475,8 @@ void menu_zxdesktop_add_direct_smartload(void)
 
 
     }
+
+    int indice_icono=-1;
 
 
 
@@ -29596,7 +29538,7 @@ void menu_zxdesktop_add_direct_smartload(void)
         }
 
 
-        int indice_icono=zxvision_add_configurable_icon_by_id_action(id_funcion);
+        indice_icono=zxvision_add_configurable_icon_by_id_action(id_funcion);
 
         if (indice_icono>=0) {
             //Indicarle la ruta al snapshot
@@ -29613,6 +29555,8 @@ void menu_zxdesktop_add_direct_smartload(void)
 
 
     }
+
+    return indice_icono;
 
 
 }
@@ -29645,7 +29589,10 @@ void zxvision_order_icons_alfabetically(void)
 void menu_inicio_handle_right_button_background(void)
 {
 
-    //debug_exec_show_backtrace();
+    //posicion justo del raton al pulsar boton derecho
+    int pressed_mouse_x=mouse_x;
+    int pressed_mouse_y=mouse_y;
+
 
     //Liberar esto o se cerrara la siguiente ventana
     //Esto estara activado si venimos de boton derecho con alguna ventana activa
@@ -29659,6 +29606,8 @@ void menu_inicio_handle_right_button_background(void)
 
         zxvision_set_next_menu_position_from_current_mouse();
 
+        int indice_nuevo_icono;
+
         //propiedades zx desktop
         int opcion=menu_simple_seven_choices("DAVID Desktop","--Action--",menu_get_string_language("New icon"),menu_get_string_language("New file link"),menu_get_string_language("Customize icons"),
             menu_get_string_language("Reorder icons"),menu_get_string_language("Sort icons alphabetically"),menu_get_string_language("DAVID Desktop settings"),menu_get_string_language("Exit ZEsarUX"));
@@ -29669,11 +29618,22 @@ void menu_inicio_handle_right_button_background(void)
 
 
             case 1:
-                menu_zxdesktop_add_configurable_icons(0);
-            break;
-
             case 2:
-                menu_zxdesktop_add_direct_smartload();
+                if (opcion==1) indice_nuevo_icono=menu_zxdesktop_add_configurable_icons(0);
+                else indice_nuevo_icono=menu_zxdesktop_add_direct_smartload();
+
+                if (indice_nuevo_icono>=0) {
+                    //Ajustar posicion x,y a la indicada por el mouse
+                    int pos_x=pressed_mouse_x/zoom_x;
+                    int pos_y=pressed_mouse_y/zoom_y;
+
+                    zxvision_set_configurable_icon_position(indice_nuevo_icono,pos_x,pos_y);
+
+                    //Asignar posicion automatica si conviene. Nota: eso ya se habra hecho en menu_zxdesktop_add_configurable_icons() si es que hay activado posicion automatica,
+                    //y si no, se asignará la del mouse
+                    zxvision_reorder_configurable_icons_if_auto();
+                }
+
             break;
 
             case 3:

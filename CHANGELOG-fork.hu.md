@@ -221,6 +221,12 @@ fejlesztői változata; a v13.1-B1-hu.1 a 13.1 Beta 1-re épül). A ZEsarUX saj�
 
 ### Upstream
 
+- Beolvasztva az upstream 2026-12-07-i állapota (19 commit): a ZX Desktop
+  ikonjainak mozgatásakor rács látszik, az új ikon és fájlhivatkozás az egér
+  helyére kerül, jobb fájltípus-szűrők; Scorpion: normál sebességen az
+  utasításlehívás páros ütemre igazodik; Extra alkalmazások: hangjelzés,
+  kikapcsolható billentyűismétlés. A Smart Load szűrőlistájában a fork
+  `pt3` és `vt2` kiterjesztése megmaradt.
 - Beolvasztva az upstream 2026-12-02-i állapota (11 commit): az **Extra
   alkalmazások** két menüpontja az Extrák menüben (*Extra alkalmazások
   listája*, *Extra alkalmazás betöltése*); az alkalmazások saját

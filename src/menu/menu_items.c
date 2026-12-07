@@ -50429,15 +50429,15 @@ void menu_smartload(MENU_ITEM_PARAMETERS)
     menu_first_aid("smartload");
 
     char *filtros[]={
-        "63", "80", "81", "ace","ay",   "bin",  "cas","cdt",  "pt3", "vt2",
-        "col","dck","dsk","epr","eprom","flash","m3u","nex","o",
-        "p",  "p81", "pok","pzx","rom","rwa",  "rzx",  "scl", "scr",
-        "sg", "smp","sms","sna","snx","sp",   "spg",  "tap",
-        "trd", "mdr", "rmd", "tzx","wav","z80","z81","zmenu",
-        "zsf","zx", 0
+        "63", "80", "81", "ace", "ay", "bin", "cas", "cdt",
+        "col", "dck", "dsk", "epr", "eprom", "flash", "m3u", "mdr", "nex", "o",
+        "p", "p81", "pok", "pt3", "pzx", "rmd", "rom", "rwa", "rzx", "scl", "scr",
+        "sg", "smp", "sms", "sna", "snx", "sp", "spg", "tap",
+        "trd", "tzx", "vt2", "wav", "z80", "z81", "zmenu",
+        "zsf", "zx", 0
     };
 
-    //En el caso de tener maquina QL, cambiamos todos los filtros por estos
+    //En el caso de estar en maquina QL, cambiamos todos los filtros por estos
     if (MACHINE_IS_QL) {
         filtros[0]="^boot";
         filtros[1]="exe";
@@ -51738,6 +51738,19 @@ static void menu_extra_apps_draw_pixel(void *window,int x,int y,int color)
     if (x>=0 && y>=0) zxvision_putpixel((zxvision_window *)window,x,y,color);
 }
 
+//Consultar el estado del generador mediante el callback de extra apps.
+static int menu_extra_apps_tone_active(void)
+{
+    return audio_menu_tone_generator_active.v;
+}
+
+//Consultar la tecla mantenida solo para la app que tiene el foco.
+static int menu_extra_apps_read_key(void *window)
+{
+    if (zxvision_current_window!=(zxvision_window *)window) return 0;
+    return zxvision_read_keyboard();
+}
+
 //Ejecuta una entrada y detiene solo la app que falle.
 static void menu_extra_apps_call(menu_extra_app_instance *instance,const char *entry,int key)
 {
@@ -51850,7 +51863,7 @@ static void menu_extra_apps_overlay(void)
             zxvision_draw_window_contents(window);
 
             if (window->dirty_user_must_draw_contents) {
-                printf("Dirty extra app %ld\n",i);
+                printf("Dirty extra app %ld %d\n",i,contador_segundo);
                 menu_extra_apps_call(instance,"ON-PIXEL-REDRAW",0);
                 if (instance->forth!=NULL) window->dirty_user_must_draw_contents=0;
             }
@@ -51927,8 +51940,10 @@ void menu_extra_apps_load(MENU_ITEM_PARAMETERS)
         return;
     }
 
-    //Conectar la palabra TONE con el generador de audio del menú.
+    //Conectar la reproducción y el estado del generador de audio del menú.
     extra_apps_forth_set_tone_callback(forth,audio_menu_tone_generator_play_freq);
+    extra_apps_forth_set_tone_active_callback(forth,menu_extra_apps_tone_active);
+    extra_apps_forth_set_key_callback(forth,menu_extra_apps_read_key);
 
     //Ejecutar las instrucciones principales de la aplicación compilada.
     if (extra_apps_forth_run(forth)!=0) {
@@ -52023,7 +52038,14 @@ static void menu_extra_apps_run_window(zxvision_window *focus)
     if (zxvision_currently_restoring_windows_on_start) return;
 
     do {
-        key=zxvision_common_getkey_refresh();
+        instance=menu_extra_apps_find(focus);
+
+        //Las apps que piden precisión reciben una sola pulsación por liberación.
+        if (instance!=NULL && extra_apps_forth_key_no_repeat(instance->forth))
+            key=zxvision_common_getkey_refresh_noesperanotec();
+        else
+            key=zxvision_common_getkey_refresh();
+
         instance=menu_extra_apps_find(focus);
 
         switch (key) {
@@ -52040,6 +52062,10 @@ static void menu_extra_apps_run_window(zxvision_window *focus)
                 zxvision_handle_cursors_pgupdn_opqa_wskl(focus,key);
                 break;
         }
+
+        //No aceptar una repetición ni otra dirección hasta soltar todas las teclas.
+        if (!exit_loop && instance!=NULL && extra_apps_forth_key_no_repeat(instance->forth) && key)
+            menu_espera_no_tecla();
     } while (!exit_loop);
 
     instance=menu_extra_apps_find(focus);
