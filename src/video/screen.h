@@ -1147,6 +1147,8 @@ extern int scr_capa_maquina_siempre_al_dia;
 extern void screen_menu_limites_invalidar(void);
 extern int screen_capa_maquina_sin_cambio_al_cambiar_overlay(void);
 extern void scr_clear_layer_menu_remix(void);
+extern void scr_clear_layer_menu_remix_rect(int x0,int y0,int x1,int y1);
+extern int scr_menu_omitir_mezcla_si_igual;
 
 extern int ancho_layer_menu_machine;
 extern int alto_layer_menu_machine;

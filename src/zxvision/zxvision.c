@@ -193,6 +193,33 @@ int menu_last_cpu_use=0;
 
 int mouse_is_dragging=0;
 int window_is_being_moved=0;
+
+/* Fork: mover ventanas con el raton mostrando solo un marco. Mientras se arrastra, la ventana no se mueve ni se
+   redibuja nada: el driver de video dibuja un marco en la posicion de destino (encima de la imagen final, con la
+   tarjeta de video: ver scrsdl2.c), y la ventana se mueve una sola vez, al soltar el boton. Asi mover una ventana
+   no frena la emulacion, por grande que sea la ventana.
+   Solo si el driver sabe dibujar el marco (zxvision_marco_arrastre_soportado) y no se ha desactivado
+   (zxvision_mover_ventanas_con_marco); si no, la ventana se mueve en cada paso como antes */
+int zxvision_marco_arrastre_soportado=0;
+int zxvision_marco_arrastre_activo=0;
+//Posicion de destino y tamano, en caracteres
+int zxvision_marco_arrastre_x=0,zxvision_marco_arrastre_y=0,zxvision_marco_arrastre_ancho=0,zxvision_marco_arrastre_alto=0;
+
+//Para el driver de video: si hay que dibujar el marco, y donde (en pixeles de la imagen final)
+int zxvision_marco_arrastre_pixeles(int *x,int *y,int *ancho,int *alto)
+{
+    if (!zxvision_marco_arrastre_activo || !mouse_is_dragging || !window_is_being_moved) return 0;
+
+    int ancho_caracter=menu_char_width*menu_gui_zoom*zoom_x;
+    int alto_caracter=menu_char_height*menu_gui_zoom*zoom_y;
+
+    *x=zxvision_marco_arrastre_x*ancho_caracter;
+    *y=zxvision_marco_arrastre_y*alto_caracter;
+    *ancho=zxvision_marco_arrastre_ancho*ancho_caracter;
+    *alto=zxvision_marco_arrastre_alto*alto_caracter;
+
+    return 1;
+}
 int window_is_being_resized=0;
 int configurable_icon_is_being_moved=0;
 int configurable_icon_is_being_moved_which=-1;
@@ -219,6 +246,7 @@ int menu_mouse_left_double_click_counter_initial=0;
 int mouse_is_double_clicking=0;
 
 void menu_dibuja_ventana_titulo(zxvision_window *w,char *titulo_original_utf);
+extern int menu_dibuja_ventana_titulo_sin_contenido;
 
 defined_f_function defined_direct_functions_array[MAX_F_FUNCTIONS]={
     {"Default",F_FUNCION_DEFAULT,bitmap_button_ext_desktop_userdefined,"","Default action"},  //no mover nunca de sitio el default para que sea siempre la posicion 0
@@ -5372,6 +5400,15 @@ int menu_boton_cerrar_al_dia(void)
     return 0;
 }
 
+//Fork: si al borrar los menus basta con volver a mezclar las capas (ver cls_menu_overlay)
+int cls_menu_overlay_puede_solo_remezclar(void)
+{
+    int hay_zxdesktop=(screen_ext_desktop_enabled && scr_driver_can_ext_desktop());
+    return (!MACHINE_IS_Z88 && scr_capa_maquina_siempre_al_dia &&
+        (!hay_zxdesktop || (menu_draw_ext_desktop_dibujado_generacion==screen_layers_generation &&
+        menu_draw_ext_desktop_dibujado_firma==menu_draw_ext_desktop_firma())));
+}
+
 void cls_menu_overlay(void)
 {
     int i;
@@ -5394,17 +5431,11 @@ void cls_menu_overlay(void)
 
 
 
-    //Si es CPC, entonces aqui el border es variable y por tanto tenemos que redibujarlo, pues quiza el menu esta dentro de zona de border
-    modificado_border.v=1;
-
     /* Fork: si la capa de la maquina esta al dia (driver SDL2) y el ZX Desktop ya esta dibujado en ella (las capas son
        las mismas y nada de lo que cambia su dibujo ha cambiado), o no hay ZX Desktop, basta con volver a mezclar los
        pixeles donde habia menu: no hace falta redibujarlo entero ni repintar la maquina, que con cada operacion de
        ventanas o al abrir y cerrar el menu daba un tiron a la emulacion */
-    int hay_zxdesktop=(screen_ext_desktop_enabled && scr_driver_can_ext_desktop());
-    int solo_remezclar=(!MACHINE_IS_Z88 && scr_capa_maquina_siempre_al_dia &&
-        (!hay_zxdesktop || (menu_draw_ext_desktop_dibujado_generacion==screen_layers_generation &&
-        menu_draw_ext_desktop_dibujado_firma==menu_draw_ext_desktop_firma())));
+    int solo_remezclar=cls_menu_overlay_puede_solo_remezclar();
 
     if (solo_remezclar) {
         scr_clear_layer_menu_remix();
@@ -5417,6 +5448,11 @@ void cls_menu_overlay(void)
             return;
         }
     }
+
+    //Si es CPC, entonces aqui el border es variable y por tanto tenemos que redibujarlo, pues quiza el menu esta dentro de zona de border
+    //Fork: solo aqui; en el caso de solo volver a mezclar (arriba) la capa de la maquina ya tiene el border al dia,
+    //y redibujarlo en cada operacion de ventanas (por ejemplo en cada paso al mover una) frenaba la emulacion
+    modificado_border.v=1;
 
     scr_clear_layer_menu();
 
@@ -9427,6 +9463,8 @@ long normal_overlay_time_total_drawing_overlay=0;
 //A diferencia de drivers graficos, en que la maquina emulada, si hay menu abierto, no escriben encima, sino que hacen mix (over o segun el modo transparencia)
 //con el menu
 //Es por esto que en drivers no graficos, NO hacemos caso de la cache putchar
+extern int zxvision_mover_zona_pendiente;
+
 void normal_overlay_texto_menu(void)
 {
 
@@ -9452,6 +9490,10 @@ void normal_overlay_texto_menu(void)
 
     int nocache=0;
     if (!si_complete_video_driver() ) nocache=1;
+
+    //Fork: justo despues de mover una ventana, no volver a mezclar los pixeles que no cambian (ver scr_menu_omitir_mezcla_si_igual)
+    if (zxvision_mover_zona_pendiente && !nocache && cls_menu_overlay_puede_solo_remezclar()) scr_menu_omitir_mezcla_si_igual=1;
+    zxvision_mover_zona_pendiente=0;
 
 
     //printf ("normal_overlay_texto_menu\n");
@@ -9514,6 +9556,8 @@ void normal_overlay_texto_menu(void)
     normal_overlay_time_total_drawing_overlay=timer_stats_diference_time(&zxvision_time_total_antes,&zxvision_time_total_despues);
 
     normal_overlay_texto_menu_final();
+
+    scr_menu_omitir_mezcla_si_igual=0;
 
 
 }
@@ -10776,9 +10820,12 @@ void menu_dibuja_cuadrado(int x1,int y1,int x2,int y2,int color,int color_marca_
             if (w!=NULL) {
                 char titulo[ZXVISION_MAX_WINDOW_TITLE];
 
-                sprintf(titulo,"%d,%d",w->x,w->y);
+                if (zxvision_marco_arrastre_activo) sprintf(titulo,"%d,%d",zxvision_marco_arrastre_x,zxvision_marco_arrastre_y);
+                else sprintf(titulo,"%d,%d",w->x,w->y);
 
+                menu_dibuja_ventana_titulo_sin_contenido=1;
                 menu_dibuja_ventana_titulo(w,titulo);
+                menu_dibuja_ventana_titulo_sin_contenido=0;
             }
 
         }
@@ -10796,7 +10843,9 @@ void menu_dibuja_cuadrado(int x1,int y1,int x2,int y2,int color,int color_marca_
 
                 sprintf(titulo,"%d x %d",w->visible_width,w->visible_height);
 
+                menu_dibuja_ventana_titulo_sin_contenido=1;
                 menu_dibuja_ventana_titulo(w,titulo);
+                menu_dibuja_ventana_titulo_sin_contenido=0;
             }
 
         }
@@ -11360,6 +11409,13 @@ z80_byte menu_retorna_caracter_background(void)
 }
 
 //Dibujar titulo
+/* Fork: al mover o redimensionar una ventana con el raton, en cada frame se muestra en el titulo la posicion o el
+   tamano. Para eso solo hay que cambiar la linea del titulo: antes menu_dibuja_ventana_titulo tambien llenaba de
+   espacios todo el contenido de la ventana, sin cache, y en cada frame se volvian a pintar todos los caracteres de la
+   ventana (y se volvian a mezclar sus pixeles). Con ventanas grandes (teclado virtual...) la emulacion se frenaba
+   mientras se arrastraba una ventana, aunque el raton estuviera quieto */
+int menu_dibuja_ventana_titulo_sin_contenido=0;
+
 void menu_dibuja_ventana_titulo(zxvision_window *w,char *titulo_original_utf)
 {
 
@@ -11389,7 +11445,8 @@ void menu_dibuja_ventana_titulo(zxvision_window *w,char *titulo_original_utf)
     //Sin usar cache
     //Para evitar por ejemplo que ventanas como daad graphics, que aparecen encima de otra ventana tipo visualmem o audio chip piano con pixeles,
     //que esos pixeles no se metan "dentro" de la ventana de daad graphics
-    for (i=0;i<alto-1;i++) {
+    //Fork: no cuando solo se cambia el texto del titulo (ver menu_dibuja_ventana_titulo_sin_contenido)
+    if (!menu_dibuja_ventana_titulo_sin_contenido) for (i=0;i<alto-1;i++) {
         for (j=0;j<ancho;j++) {
             putchar_menu_overlay_parpadeo_cache_or_not(x+j,y+i+1,' ',ESTILO_GUI_TINTA_NORMAL,ESTILO_GUI_PAPEL_NORMAL,0,0);
         }
@@ -15577,6 +15634,127 @@ void zxvision_redraw_window_on_move(zxvision_window *w)
     zxvision_redraw_window_on_move_if_disable_speech(w,0);
 }
 
+/* Fork: redibujar tras mover una ventana con el raton, pero solo la zona afectada (la posicion anterior y la nueva
+   de la ventana, en caracteres, mas un caracter de margen). Antes se borraba toda la capa de menu, se volvia a
+   mezclar entera y se volvian a pintar todos los caracteres de todas las ventanas (y sus graficos), en cada paso
+   del raton: con ventanas grandes (teclado virtual...) la emulacion se frenaba mientras se movia una ventana.
+   Ahora:
+   -el texto de todas las ventanas se vuelve a componer como antes (es barato), pero los caracteres de fuera de la
+    zona que no han cambiado no se vuelven a pintar: sus pixeles siguen en la capa de menu
+   -en la capa de menu solo se borra y se vuelve a mezclar la zona
+   -solo las ventanas que tocan la zona vuelven a dibujar su contenido grafico
+   Si algo no cuadra (no se puede solo remezclar, sin memoria, o fuera de la zona ha desaparecido un caracter),
+   se hace como antes */
+//Fork: se ha movido una ventana con zxvision_redraw_window_on_move_zona y aun no se ha dibujado el texto
+int zxvision_mover_zona_pendiente=0;
+
+void zxvision_redraw_window_on_move_zona(zxvision_window *w,int ant_x,int ant_y,int ant_ancho,int ant_alto)
+{
+    int ancho_menu=scr_get_menu_width();
+    int alto_menu=scr_get_menu_height();
+    int total=ancho_menu*alto_menu;
+
+    overlay_screen *copia=NULL;
+    if (cls_menu_overlay_puede_solo_remezclar() && total>0) copia=malloc(sizeof(overlay_screen)*total);
+
+    if (copia==NULL) {
+        zxvision_redraw_window_on_move(w);
+        zxvision_set_all_flag_dirty_must_draw_contents();
+        return;
+    }
+
+    //Zona en caracteres: [x0,x1) [y0,y1)
+    int x0=(ant_x<w->x ? ant_x : w->x)-1;
+    int y0=(ant_y<w->y ? ant_y : w->y)-1;
+    int x1=(ant_x+ant_ancho > w->x+w->visible_width ? ant_x+ant_ancho : w->x+w->visible_width)+1;
+    int y1=(ant_y+ant_alto > w->y+w->visible_height ? ant_y+ant_alto : w->y+w->visible_height)+1;
+    if (x0<0) x0=0;
+    if (y0<0) y0=0;
+    if (x1>ancho_menu) x1=ancho_menu;
+    if (y1>alto_menu) y1=alto_menu;
+
+    memcpy(copia,overlay_screen_array,sizeof(overlay_screen)*total);
+
+    //Componer de nuevo el texto de todas las ventanas (como cls_menu_overlay + zxvision_redraw_window_on_move)
+    int i;
+    for (i=0;i<total;i++) {
+        overlay_screen_array[i].caracter=0;
+        overlay_screen_array[i].modificado=1;
+    }
+    menu_desactiva_cuadrado();
+
+    zxvision_draw_below_windows_nospeech(w);
+    zxvision_draw_window(w);
+    zxvision_draw_window_contents(w);
+
+    //Fuera de la zona, lo que no ha cambiado no se vuelve a pintar
+    int todo_bien=1;
+    int x,y;
+    for (y=0;y<alto_menu && todo_bien;y++) {
+        for (x=0;x<ancho_menu;x++) {
+            if (x>=x0 && x<x1 && y>=y0 && y<y1) continue;
+
+            i=y*ancho_menu+x;
+            overlay_screen *ahora=&overlay_screen_array[i];
+            overlay_screen *antes=&copia[i];
+
+            if (ahora->caracter==antes->caracter && ahora->tinta==antes->tinta &&
+                ahora->papel==antes->papel && ahora->parpadeo==antes->parpadeo) {
+                ahora->modificado=antes->modificado;
+            }
+            else if (ahora->caracter==0 && antes->caracter!=0) {
+                //Ha desaparecido algo fuera de la zona: su pixeles seguirian en la capa. Mejor hacerlo todo como antes
+                todo_bien=0;
+                break;
+            }
+        }
+    }
+
+    free(copia);
+
+    if (!todo_bien) {
+        for (i=0;i<total;i++) overlay_screen_array[i].modificado=1;
+        scr_clear_layer_menu_remix();
+        zxvision_set_all_flag_dirty_must_draw_contents();
+        return;
+    }
+
+    //Capa de menu: dentro de la zona, borrar y volver a mezclar solo donde ya no hay caracter. Donde hay caracter no
+    //hace falta: al volver a dibujarlo se escriben todos sus pixeles (y los que no cambian no cuestan nada, ver
+    //scr_menu_omitir_mezcla_si_igual)
+    int ancho_caracter=menu_char_width*menu_gui_zoom*zoom_x;
+    int alto_caracter=menu_char_height*menu_gui_zoom*zoom_y;
+    for (y=y0;y<y1;y++) {
+        x=x0;
+        while (x<x1) {
+            z80_byte c=overlay_screen_array[y*ancho_menu+x].caracter;
+            if (c!=0 && c!=255) {
+                x++;
+                continue;
+            }
+            int inicio=x;
+            while (x<x1) {
+                c=overlay_screen_array[y*ancho_menu+x].caracter;
+                if (c!=0 && c!=255) break;
+                x++;
+            }
+            scr_clear_layer_menu_remix_rect(inicio*ancho_caracter,y*alto_caracter,x*ancho_caracter-1,(y+1)*alto_caracter-1);
+        }
+    }
+
+    zxvision_mover_zona_pendiente=1;
+
+    //Las ventanas que tocan la zona vuelven a dibujar su contenido grafico
+    zxvision_window *ventana=zxvision_current_window;
+    while (ventana!=NULL) {
+        if (ventana->x < x1 && ventana->x+ventana->visible_width > x0 &&
+            ventana->y < y1 && ventana->y+ventana->visible_height > y0) {
+            zxvision_set_flag_dirty_must_draw_contents(ventana);
+        }
+        ventana=ventana->previous_window;
+    }
+}
+
 void zxvision_redraw_all_windows(void)
 {
     if (zxvision_current_window!=NULL) {
@@ -18216,8 +18394,58 @@ void zxvision_handle_mouse_move_aux(zxvision_window *w)
 
 
 
-                zxvision_set_x_position(w,new_x);
-                zxvision_set_y_position(w,new_y);
+                /* Fork: antes se llamaba a zxvision_set_x_position y luego a zxvision_set_y_position: cada una redibuja
+                   todas las ventanas (borrar la capa de menu, volver a mezclarla, dibujar las ventanas de debajo y esta),
+                   aunque la coordenada no hubiera cambiado. Con ventanas grandes (teclado virtual...) y ZX Desktop eso eran
+                   dos redibujados enteros por cada paso del raton, y la emulacion se frenaba al mover una ventana.
+                   Ahora se calcula la posicion admitida (las dos coordenadas, o solo una si la otra se sale de los limites,
+                   como antes) y se redibuja una sola vez, y solo si ha cambiado */
+                //Posicion de partida: la de la ventana, o la del marco si se esta moviendo con marco
+                int actual_x=w->x;
+                int actual_y=w->y;
+                if (zxvision_marco_arrastre_activo) {
+                    actual_x=zxvision_marco_arrastre_x;
+                    actual_y=zxvision_marco_arrastre_y;
+                }
+
+                int final_x=actual_x;
+                int final_y=actual_y;
+
+                if (!zxvision_out_bonds(new_x,new_y,w->visible_width,w->visible_height)) {
+                    final_x=new_x;
+                    final_y=new_y;
+                }
+                else {
+                    if (!zxvision_out_bonds(new_x,actual_y,w->visible_width,w->visible_height)) final_x=new_x;
+                    if (!zxvision_out_bonds(final_x,new_y,w->visible_width,w->visible_height)) final_y=new_y;
+                }
+
+                //Fork: con marco (ver zxvision_marco_arrastre_soportado). Mientras el boton esta pulsado solo se mueve
+                //el marco; al soltar, la ventana va a su sitio, redibujando todo una vez
+                if (zxvision_marco_arrastre_soportado && zxvision_mover_ventanas_con_marco && si_complete_video_driver()) {
+                    if (mouse_left) {
+                        zxvision_marco_arrastre_x=final_x;
+                        zxvision_marco_arrastre_y=final_y;
+                        zxvision_marco_arrastre_ancho=w->visible_width;
+                        zxvision_marco_arrastre_alto=w->visible_height;
+                        zxvision_marco_arrastre_activo=1;
+                    }
+                    else {
+                        zxvision_marco_arrastre_activo=0;
+                        if (final_x!=w->x || final_y!=w->y) zxvision_set_xy_position(w,final_x,final_y);
+                    }
+                    return;
+                }
+                zxvision_marco_arrastre_activo=0;
+
+                if (final_x!=w->x || final_y!=w->y) {
+                    int ant_x=w->x;
+                    int ant_y=w->y;
+                    w->x=final_x;
+                    w->y=final_y;
+                    //Solo la zona afectada (ver zxvision_redraw_window_on_move_zona)
+                    zxvision_redraw_window_on_move_zona(w,ant_x,ant_y,w->visible_width,w->visible_height);
+                }
 }
 
 void zxvision_handle_mouse_resize_aux(zxvision_window *w)

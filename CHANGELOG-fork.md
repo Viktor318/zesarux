@@ -53,6 +53,18 @@ upstream `main` branch; v13.1-B1-hu.1 is based on 13.1 Beta 1). The changes of Z
 
 ### Speed
 
+- **Moving windows no longer stalls the emulation** (SDL2): while dragging,
+  the window stays in place and only an outline follows the mouse (the title
+  bar shows the target position); the window moves when the button is
+  released. The outline is drawn by the video card over the finished picture.
+  Until now every mouse step redrew all windows, and even with the mouse still
+  the whole contents of the dragged window were redrawn every frame: with the
+  Next, ZX Desktop and a large window (virtual keyboard) speed dropped to
+  24–33 fps; now it stays at 50. With `--no-window-drag-outline` the window
+  is redrawn while dragged, as before, but that is faster too: only the
+  affected area is redrawn, and updating the title bar no longer redraws the
+  window contents.
+
 - **Faster Windows build (LTO):** the compiler optimizes the whole program at
   once, so it can inline the many small functions called on every
   instruction. Viktor's measurement on Windows: the 28 MHz Next uses about 20%

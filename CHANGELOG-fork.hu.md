@@ -53,6 +53,18 @@ fejlesztői változata; a v13.1-B1-hu.1 a 13.1 Beta 1-re épül). A ZEsarUX saj�
 
 ### Sebesség
 
+- **Az ablakok mozgatása nem akasztja meg az emulációt** (SDL2): húzás közben
+  az ablak a helyén marad, csak egy keret követi az egeret (a címsor a
+  célpozíciót mutatja), és az ablak az egérgomb elengedésekor kerül a helyére.
+  A keretet a videokártya rajzolja a kész képre. Eddig minden egérlépésnél az
+  összes ablak újrarajzolódott, sőt álló egérnél is képkockánként a húzott
+  ablak teljes tartalma: Next géppel, ZX Desktoppal és nagy ablakkal (virtuális
+  billentyűzet) a sebesség 24–33 fps-re esett, most 50 marad. A
+  `--no-window-drag-outline` kapcsolóval az ablak húzás közben is
+  újrarajzolódik, mint régen, de ez is gyorsabb lett: csak az érintett
+  terület rajzolódik újra, és a címsor frissítése nem rajzolja újra az ablak
+  tartalmát.
+
 - **Gyorsabb Windows-build (LTO):** a fordító a teljes programot egyben
   optimalizálja, így az utasításonként meghívott sok kis függvényt is be tudja
   építeni. Viktor mérése szerint Windowson a 28 MHz-es Next kb. 20%-kal

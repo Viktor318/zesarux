@@ -2932,6 +2932,12 @@ static void screen_menu_limites(int *ancho_maximo,int *alto_maximo,int con_zoom)
     }
 }
 
+/* Fork: si un pixel de la capa de menu ya tiene ese color, no volver a escribirlo ni a mezclar las capas.
+   Solo se activa justo despues de mover una ventana con el raton (ver zxvision_redraw_window_on_move_zona), y solo
+   cuando la pantalla final siempre es la mezcla de las capas (ver cls_menu_overlay_puede_solo_remezclar): asi los
+   pixeles que no cambian al mover la ventana no cuestan nada */
+int scr_menu_omitir_mezcla_si_igual=0;
+
 void scr_putpixel_layer_menu_no_zoom(int x,int y,int color)
 {
     int xzoom=x;
@@ -2961,6 +2967,9 @@ void scr_putpixel_layer_menu_no_zoom(int x,int y,int color)
         else {
 
             int offset=ydestino*ancho_layer_menu_machine+xdestino;
+
+            //Fork: ver scr_menu_omitir_mezcla_si_igual
+            if (scr_menu_omitir_mezcla_si_igual && buffer_layer_menu[offset]==color) return;
 
             buffer_layer_menu[offset]=color;
             SCREEN_LAYER_MENU_MARCA_USADO(xdestino,ydestino);
@@ -3009,6 +3018,9 @@ void scr_putpixel_layer_menu(int x,int y,int color)
                 else {
                     //Proteger que no se salga de rango. Esto ya no deberia hacer falta porque se comprueba x/y mas arriba
                     int offset=ydestino*ancho_layer_menu_machine+xdestino;
+
+                    //Fork: ver scr_menu_omitir_mezcla_si_igual
+                    if (scr_menu_omitir_mezcla_si_igual && buffer_layer_menu[offset]==color) continue;
 
                     buffer_layer_menu[offset]=color;
                     SCREEN_LAYER_MENU_MARCA_USADO(xdestino,ydestino);
@@ -3296,6 +3308,32 @@ void scr_clear_layer_menu_remix(void)
 
     //La capa de la maquina esta al dia, y la mezcla ya ha puesto sus pixeles: no hace falta redibujar la maquina.
     //Sin multitarea si, pues al abrir o cerrar el menu puede cambiar el color de la maquina (blanco y negro)
+    if (!menu_multitarea) clear_putpixel_cache();
+}
+
+/* Fork: como scr_clear_layer_menu_remix, pero solo en un rectangulo (en pixeles de la capa, x1 e y1 incluidos).
+   Para mover una ventana sin borrar y volver a mezclar toda la capa de menu (ver zxvision_redraw_window_on_move_zona) */
+void scr_clear_layer_menu_remix_rect(int x0,int y0,int x1,int y1)
+{
+    if (buffer_layer_menu==NULL) return;
+    if (!si_complete_video_driver() ) return;
+
+    if (x0<0) x0=0;
+    if (y0<0) y0=0;
+    if (x1>=ancho_layer_menu_machine) x1=ancho_layer_menu_machine-1;
+    if (y1>=alto_layer_menu_machine) y1=alto_layer_menu_machine-1;
+
+    int x,y;
+    for (y=y0;y<=y1;y++) {
+        z80_int *fila=&buffer_layer_menu[y*ancho_layer_menu_machine];
+        for (x=x0;x<=x1;x++) {
+            if (fila[x]!=SCREEN_LAYER_TRANSPARENT_MENU) {
+                fila[x]=SCREEN_LAYER_TRANSPARENT_MENU;
+                screen_putpixel_mix_layers(x,y);
+            }
+        }
+    }
+
     if (!menu_multitarea) clear_putpixel_cache();
 }
 

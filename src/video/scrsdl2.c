@@ -780,6 +780,36 @@ static Uint32 *scrsdl_aplica_suavizado(int ancho,int alto)
 }
 
 //Subir a la textura la imagen entera o solo las teselas cambiadas (ver scrsdl_teselas_sucias)
+/* Fork: el marco de la ventana que se esta moviendo con el raton (ver zxvision_marco_arrastre_soportado en zxvision.c).
+   Se dibuja con el renderer encima de la imagen ya copiada, no en el buffer: no hay que borrarlo ni redibujar nada debajo */
+static void scrsdl_dibuja_marco_arrastre(void)
+{
+    int x,y,ancho,alto;
+    if (!zxvision_marco_arrastre_pixeles(&x,&y,&ancho,&alto)) return;
+    if (scrsdl_imagen_ancho<=0 || scrsdl_imagen_alto<=0) return;
+
+    //De pixeles de la imagen a pixeles de la ventana
+    x=scrsdl_imagen_x+(int)(((long long)x*scrsdl_destino_ancho)/scrsdl_imagen_ancho);
+    y=scrsdl_imagen_y+(int)(((long long)y*scrsdl_destino_alto)/scrsdl_imagen_alto);
+    ancho=(int)(((long long)ancho*scrsdl_destino_ancho)/scrsdl_imagen_ancho);
+    alto=(int)(((long long)alto*scrsdl_destino_alto)/scrsdl_imagen_alto);
+
+    Uint8 r,g,b,a;
+    SDL_GetRenderDrawColor(renderer,&r,&g,&b,&a);
+
+    //Tres lineas: negro, blanco, negro, para que se vea sobre cualquier fondo
+    int i;
+    for (i=0;i<3;i++) {
+        SDL_Rect marco={x+i,y+i,ancho-2*i,alto-2*i};
+        if (marco.w<=0 || marco.h<=0) break;
+        if (i==1) SDL_SetRenderDrawColor(renderer,255,255,255,255);
+        else SDL_SetRenderDrawColor(renderer,0,0,0,255);
+        SDL_RenderDrawRect(renderer,&marco);
+    }
+
+    SDL_SetRenderDrawColor(renderer,r,g,b,a);
+}
+
 static void scrsdl_sube_textura(int ancho,int bytes_por_pixel)
 {
     int alto=(scr_sdl_force_size.v ? scr_sdl_force_size_height : scrsdl_imagen_alto);
@@ -860,6 +890,7 @@ void scrsdl_refresca_pantalla_solo_driver(void)
     //La imagen a tamano real arriba a la izquierda (sin estirarla): lo que sobra de la ventana queda negro
     SDL_Rect destino={scrsdl_imagen_x,scrsdl_imagen_y,scrsdl_destino_ancho,scrsdl_destino_alto};
     SDL_RenderCopy(renderer, scrsdl_texture, NULL, &destino);
+    scrsdl_dibuja_marco_arrastre();
     SDL_RenderPresent(renderer);
 }
 
@@ -1005,6 +1036,8 @@ void scrsdl_refresca_pantalla(void)
 
 void scrsdl_end(void)
 {
+    zxvision_marco_arrastre_soportado=0;
+
     //Si se vuelve a abrir enseguida (cambio de maquina, border, footer...), la ventana se queda
     if (screen_end_keep_window && window!=NULL) {
         debug_printf (VERBOSE_INFO,"SDL2 video driver: keeping the window to be reused");
@@ -2776,6 +2809,9 @@ int realjoystick_sdl_hit(void)
 int scrsdl_init (void) {
 
 	debug_printf (VERBOSE_INFO,"Init SDL2 Video Driver");
+
+    //Fork: este driver sabe dibujar el marco al mover ventanas
+    zxvision_marco_arrastre_soportado=1;
 
     //Ventana de tamano libre: el zoom cambia la escala de la imagen de la maquina
     screen_free_window_layout=1;

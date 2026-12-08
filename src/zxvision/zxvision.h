@@ -394,6 +394,11 @@ extern void menu_footer_z88(void);
 extern void menu_clear_footer(void);
 
 extern int mouse_is_dragging;
+extern int window_is_being_moved;
+extern int zxvision_marco_arrastre_soportado;
+extern int zxvision_marco_arrastre_activo;
+extern int zxvision_marco_arrastre_x,zxvision_marco_arrastre_y,zxvision_marco_arrastre_ancho,zxvision_marco_arrastre_alto;
+extern int zxvision_marco_arrastre_pixeles(int *x,int *y,int *ancho,int *alto);
 extern int menu_mouse_left_double_click_counter;
 
 extern z80_bit christmas_mode;

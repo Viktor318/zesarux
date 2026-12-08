@@ -973,6 +973,7 @@ printf (
         "--sdlrawkeyboard            SDL read keyboard in raw mode, needed for ZX Recreated to work well\n"
         "--sdl-8bit-color            SDL initialize video mode with 8 bit color palette\n"
         "--sdl-full-texture-upload   SDL2 upload the whole picture to the video card every frame, not only the changed areas\n"
+        "--no-window-drag-outline    SDL2 redraw the windows while one is dragged with the mouse, instead of showing only an outline and moving it on release\n"
         "--sdl-force-win-size w h    SDL force window size to width (w) and heigth (h).\n"
         "                            Note: This only affects usable window size, other components like GUI menus, emulated display, etc would think they have the \"usual\" size although they may not be fully visible\n"
         "--sdl-hwsurface             SDL surface is stored in video memory instead of system memory\n"
@@ -7330,6 +7331,11 @@ int parse_cmdline_options(int desde_commandline)
             //Fork: subir siempre la imagen entera a la textura (sin la subida parcial)
             else if (!strcmp(argv[puntero_parametro],"--sdl-full-texture-upload")) {
                 scrsdl_subida_parcial=0;
+            }
+
+            //Fork: mover las ventanas redibujandolas en cada paso (sin el marco)
+            else if (!strcmp(argv[puntero_parametro],"--no-window-drag-outline")) {
+                zxvision_mover_ventanas_con_marco=0;
             }
 
             //Este setting lo permitimos siempre, aunque no se haya compilado driver sdl, pues es una variable global, aunque no se verá en la ayuda
