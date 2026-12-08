@@ -77,6 +77,11 @@ fejlesztői változata; a v13.1-B1-hu.1 a 13.1 Beta 1-re épül). A ZEsarUX saj�
   a videokártya gyorsan veszi fel a képet. Kikapcsolható:
   `--sdl-full-texture-upload`.
 
+- **Az alsó állapotsor szövege nem tűnik el** a menü megnyitásakor vagy egy
+  ablak mozgatása után. (A gyorsítások óta a menü megnyitásakor a kép nem
+  rajzolódik újra teljesen, és az állapotsor törlése után a szövege csak ott
+  jelent meg újra, ahol megváltozott.)
+
 ### Hang
 
 - **Nem csúszkál a hang magassága** (jó minőségű hang): a hangpuffer

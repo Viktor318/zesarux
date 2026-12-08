@@ -77,6 +77,11 @@ upstream `main` branch; v13.1-B1-hu.1 is based on 13.1 Beta 1). The changes of Z
   0.3 ms per frame), as the video card takes the picture quickly. Can be
   disabled with `--sdl-full-texture-upload`.
 
+- **The text of the bottom status bar no longer disappears** when the menu is
+  opened or after a window is moved. (Since the speed-ups the picture is not
+  fully redrawn when the menu opens, and after the status bar was cleared its
+  text only reappeared where it changed.)
+
 ### Sound
 
 - **The pitch no longer slides** (high quality sound): the speed adjustment
