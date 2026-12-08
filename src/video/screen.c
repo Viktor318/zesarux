@@ -1478,6 +1478,42 @@ void clear_putpixel_cache(void)
 
 }
 
+/* Fork: invalidar la cache de putpixel solo en las lineas del footer (las ultimas de la imagen, con algo de margen).
+   menu_clear_footer pinta el footer directamente, sin pasar por la cache: si despues se escribe el texto del footer
+   y la cache cree que esos pixeles ya estan, el texto no aparece. Antes no se notaba porque al abrir el menu se
+   repintaba todo (se borraba la cache entera); desde que eso ya no hace falta, el texto del footer desaparecia al
+   abrir el menu o al mover una ventana, hasta que cambiaba cada caracter */
+void clear_putpixel_cache_footer(void)
+{
+#ifdef PUTPIXELCACHE
+    if (putpixel_cache==NULL) return;
+
+    cache_putpixel_begin_lock_semaphore();
+
+    int tamanyo_y=screen_get_window_size_height_no_zoom_border_en()+screen_get_ext_desktop_height_no_zoom();
+    if (video_interlaced_mode.v) tamanyo_y *=2;
+
+    int tamanyo_x=screen_get_window_size_width_no_zoom_border_en();
+    if (timex_si_modo_512() ) tamanyo_x *=2;
+
+    int longitud=tamanyo_y*tamanyo_x*2; //*2 porque es un z80_int
+    if (longitud>putpixel_cache_size) longitud=putpixel_cache_size;
+
+    //El ancho de una linea en la cache depende del modo (rainbow o no): con el menor, el inicio queda antes (mas margen)
+    int ancho_linea=tamanyo_x;
+    int ancho_rainbow=get_total_ancho_rainbow();
+    if (ancho_rainbow>0 && ancho_rainbow<ancho_linea) ancho_linea=ancho_rainbow;
+
+    int lineas=(WINDOW_FOOTER_SIZE+8)*(video_interlaced_mode.v ? 2 : 1);
+    int inicio=(tamanyo_y-lineas)*ancho_linea*2;
+    if (inicio<0) inicio=0;
+
+    if (inicio<longitud) memset(((z80_byte *)putpixel_cache)+inicio,255,longitud-inicio);
+
+    cache_putpixel_end_lock_semaphore();
+#endif
+}
+
 
 //#define put_putpixel_cache(x,y) putpixel_cache[x]=y
 

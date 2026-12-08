@@ -4991,6 +4991,9 @@ void menu_clear_footer(void)
                 }
         }
 
+        //Fork: lo anterior no pasa por la cache de putpixel (ver clear_putpixel_cache_footer)
+        clear_putpixel_cache_footer();
+
         //Agregar logo en footer. siempre que haya margen en el footer por la izquierda.
 
         int margenx_izq;

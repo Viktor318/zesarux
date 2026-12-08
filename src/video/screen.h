@@ -425,6 +425,7 @@ extern z80_byte scanline_buffer[];
 extern int last_x_atributo;
 
 extern void clear_putpixel_cache(void);
+extern void clear_putpixel_cache_footer(void);
 
 extern void init_cache_putpixel(void);
 extern void screen_clear_rainbow_buffers(void);
