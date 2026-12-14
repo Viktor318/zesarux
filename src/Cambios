@@ -1,4 +1,4 @@
-ZEsarUX 13.1 Beta 1 - Zorro edition. 17 Noviembre 2026
+ZEsarUX 14-RC - Zorro edition. 14 Diciembre 2026
 
 * Cosas nuevas agregadas:
 
@@ -68,7 +68,8 @@ Mejorado ZX Vision:
 - Permitir ocultar menús del menú superior
 - Permitir mostrar nombres de menús cortos en menú superior
 - Agregar a lista de recientes files/folders al seleccionar una carpeta (por ejemplo en directorio esxdos handler o ql mdv)
-- Permitir pulsar en un submenu previou
+- Permitir pulsar en un submenu previo
+- Permitir activar/desactivar restaurado de ventanas al salir ZEsarUX
 
 Mejorado DAVID Desktop (anteriormente llamado ZX Desktop):
 - Permitir ordenar iconos alfabéticamente
@@ -100,6 +101,7 @@ Corregido ZX Evo TSConf:
 - Agregado emulación IDE Nemo
 - Agregado emulación IDE Smuc
 - Actualizado a última ROM
+- Activar DAC (Covox Pentagon) por defecto
 - Mejorada la temporización de la CPU en TSConf: añadidas las esperas de acceso a RAM y la emulación de la caché a 14 MHz, y corregido el momento de la interrupción raster en los modos turbo.
 - Corregida temporización de DMA
 - Corregido contador de scroll scroll counter, interrupción raster
@@ -151,6 +153,8 @@ Corregida decodificación de paleta de ULA+ en TBBlue. Gracias Ignacio Monge
 Corregido copia-pega y comandos ZRCP send-ascii* en Amstrad CPC
 Corregido posible segfault en máquinas Spectrum al definir mas de 128KB de RAM
 Corregido comportamiento de NMI anidada en Spectrum + DivMMC/DivIDE
+Corregido TS2068: se replica la EXROM en cada bloque de 8 KB seleccionado mediante el puerto F4. Gracias a nchiker
+Corregido el desbordamiento de las muestras de audio en PCW
 
 ----
 

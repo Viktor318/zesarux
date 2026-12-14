@@ -33290,6 +33290,7 @@ void menu_machine_selection_common_items(menu_item *m,int *opcion_seleccionada)
             menu_add_item_menu_en_es_ca(m,MENU_OPCION_NORMAL,menu_custom_machine_romfile,NULL,
                 " Rom file"," Archivo rom"," Arxiu rom");
             menu_add_item_menu_sufijo_format(m,": %s",string_romfile_shown);
+            menu_add_item_menu_add_flags(m,MENU_ITEM_FLAG_GENERA_VENTANA | MENU_ITEM_FLAG_SE_CERRARA);
             menu_add_item_menu_es_avanzado(m);
 
             if (MACHINE_IS_SPECTRUM_P2A_P3) {
@@ -51116,6 +51117,21 @@ void menu_exit_emulator_additional_item_trigger2(void)
     save_snapshot_file_on_exit_dialog.v ^=1;
 }
 
+
+char *menu_exit_emulator_additional_item3(void)
+{
+    sprintf(menu_exit_emulator_additional_save_snapshot,
+        "[%c] %s",(menu_reopen_background_windows_on_start.v ? 'X' : ' '),menu_get_string_language("Reopen windows on start"));
+
+    return menu_exit_emulator_additional_save_snapshot;
+}
+
+
+void menu_exit_emulator_additional_item_trigger3(void)
+{
+    menu_reopen_background_windows_on_start.v ^=1;
+}
+
 void menu_exit_emulator(MENU_ITEM_PARAMETERS)
 {
 
@@ -51123,6 +51139,7 @@ void menu_exit_emulator(MENU_ITEM_PARAMETERS)
 
     //Conservar el estado anterior por si el usuario finalmente no sale
     int antes_save_configuration_file_on_exit=save_configuration_file_on_exit.v;
+    int antes_menu_reopen_background_windows_on_start=menu_reopen_background_windows_on_start.v;
 
     int salir=0;
 
@@ -51132,19 +51149,31 @@ void menu_exit_emulator(MENU_ITEM_PARAMETERS)
     else {
         //Si tiene opcion de guardado configuracion, damos opcion para que no la guarde
         if (save_configuration_file_on_exit.v) {
+            char *(*texto_adicional3)(void)=NULL;
+            void (*funcion_trigger_texto_adicional3) (void)=NULL;
+
+            if (menu_allow_background_windows && menu_multitarea && save_configuration_file_on_exit.v) {
+                //Esta opcion solo disponible si se cumplen esas condiciones
+                texto_adicional3=menu_exit_emulator_additional_item3;
+                funcion_trigger_texto_adicional3=menu_exit_emulator_additional_item_trigger3;
+            }
+
+
             if (autosave_snapshot_on_exit.v) {
-                //Permitimos no grabar config ni no grabar snapshot
+                //Permitimos no grabar config y no grabar snapshot y no restaurar ventanas
                 salir=menu_confirm_yesno_texto_additional_item(menu_get_string_language("Exit ZEsarUX"),menu_get_string_language("Sure?"),
                     menu_exit_emulator_additional_item,menu_exit_emulator_additional_item_trigger,
-                    menu_exit_emulator_additional_item2,menu_exit_emulator_additional_item_trigger2
+                    menu_exit_emulator_additional_item2,menu_exit_emulator_additional_item_trigger2,
+                    texto_adicional3,funcion_trigger_texto_adicional3
                     );
             }
 
             else {
-                //Permitimos no grabar config
+                //Permitimos no grabar config y no restaurar ventanas
                 salir=menu_confirm_yesno_texto_additional_item(menu_get_string_language("Exit ZEsarUX"),menu_get_string_language("Sure?"),
                     menu_exit_emulator_additional_item,menu_exit_emulator_additional_item_trigger,
-                    NULL,NULL
+                    NULL,NULL,
+                    texto_adicional3,funcion_trigger_texto_adicional3
                     );
             }
         }
@@ -51169,6 +51198,7 @@ void menu_exit_emulator(MENU_ITEM_PARAMETERS)
     else {
         //restaurar estado anterior porque el usuario no ha salido
         save_configuration_file_on_exit.v=antes_save_configuration_file_on_exit;
+        menu_reopen_background_windows_on_start.v=antes_menu_reopen_background_windows_on_start;
     }
 
     cls_menu_overlay();
@@ -51699,10 +51729,15 @@ int menu_inicio_mostrar_main_menu(int salir_menu)
 
 }
 
-//La ventana raíz gestiona las apps cargadas, cada una con su propia ventana.
+//Esta estructura representa exclusivamente la ventana "Extra Apps", que enumera
+//las aplicaciones cargadas. Solo se crea al elegir la opción de información.
+//Cargar una app no necesita crearla: cada app puede seguir abierta por separado.
 zxvision_window zxvision_window_extra_apps;
 static zxvision_window *menu_extra_apps_window=&zxvision_window_extra_apps;
 
+//Cada entrada conserva una ventana distinta, creada al cargar esa app.
+//Su puntero no es menu_extra_apps_window, aunque ZXVision use el mismo nombre
+//de geometría "extraapps" para agrupar todas estas ventanas.
 typedef struct {
     zxvision_window *window;
     extra_apps_forth *forth;
@@ -51729,7 +51764,7 @@ static void menu_extra_apps_draw_char(void *window,int x,int y,int character)
 {
     zxvision_window *w=(zxvision_window *)window;
 
-    if (x>=0 && y>=0 && x<w->visible_width-1 && y<w->visible_height-2)
+    if (x>=0 && y>=0 && x<w->total_width && y<w->total_height)
         zxvision_print_char_defaults(w,x,y,(char)character);
 }
 
@@ -51749,6 +51784,163 @@ static int menu_extra_apps_read_key(void *window)
 {
     if (zxvision_current_window!=(zxvision_window *)window) return 0;
     return zxvision_read_keyboard();
+}
+
+//Agrupa por RGB los píxeles de la pantalla emulada para un histograma exacto.
+#define EXTRA_APPS_HISTOGRAM_BUCKETS 131071
+typedef struct {
+    unsigned int rgb;
+    unsigned int count;
+    int palette;
+    unsigned char used;
+} menu_extra_apps_histogram_entry;
+
+static menu_extra_apps_histogram_entry menu_extra_apps_histogram_table[EXTRA_APPS_HISTOGRAM_BUCKETS];
+static menu_extra_apps_histogram_entry menu_extra_apps_histogram_top[EXTRA_APPS_HISTOGRAM_TOP_COLORS];
+static long menu_extra_apps_histogram_total=0;
+static long menu_extra_apps_histogram_other=0;
+
+//Cuenta todos los píxeles válidos y conserva los ocho colores RGB más frecuentes.
+static long menu_extra_apps_histogram_refresh(void)
+{
+    int width=rainbow_buffer_current_width;
+    int height=rainbow_buffer_current_height;
+    size_t i,pixels=(size_t)width*(size_t)height;
+    int rank;
+
+    memset(menu_extra_apps_histogram_table,0,sizeof(menu_extra_apps_histogram_table));
+    memset(menu_extra_apps_histogram_top,0,sizeof(menu_extra_apps_histogram_top));
+    menu_extra_apps_histogram_total=0;
+    menu_extra_apps_histogram_other=0;
+
+    //El índice del rainbow buffer se convierte al RGB de la paleta activa.
+    for (i=0;i<pixels;i++) {
+        int palette=rainbow_buffer[i];
+        unsigned int rgb;
+        size_t slot;
+        menu_extra_apps_histogram_entry *entry;
+
+        if (palette<0 || palette>=EMULATOR_TOTAL_PALETTE_COLOURS) continue;
+        rgb=(unsigned int)spectrum_colortable[palette]&0xFFFFFFU;
+        slot=((unsigned int)(rgb*2654435761U))%EXTRA_APPS_HISTOGRAM_BUCKETS;
+        while (menu_extra_apps_histogram_table[slot].used &&
+            menu_extra_apps_histogram_table[slot].rgb!=rgb)
+            slot=(slot+1)%EXTRA_APPS_HISTOGRAM_BUCKETS;
+
+        entry=&menu_extra_apps_histogram_table[slot];
+        if (!entry->used) {
+            entry->used=1;
+            entry->rgb=rgb;
+            entry->palette=palette;
+        }
+        entry->count++;
+        menu_extra_apps_histogram_total++;
+    }
+
+    //Ordenar los máximos; el resto se suma como otros píxeles.
+    for (i=0;i<EXTRA_APPS_HISTOGRAM_BUCKETS;i++) {
+        menu_extra_apps_histogram_entry entry=menu_extra_apps_histogram_table[i];
+
+        if (!entry.used) continue;
+        for (rank=0;rank<EXTRA_APPS_HISTOGRAM_TOP_COLORS;rank++) {
+            if (entry.count>menu_extra_apps_histogram_top[rank].count) {
+                if (rank<EXTRA_APPS_HISTOGRAM_TOP_COLORS-1)
+                    memmove(&menu_extra_apps_histogram_top[rank+1],
+                        &menu_extra_apps_histogram_top[rank],
+                        (EXTRA_APPS_HISTOGRAM_TOP_COLORS-1-rank)*sizeof(entry));
+                menu_extra_apps_histogram_top[rank]=entry;
+                break;
+            }
+        }
+    }
+
+    menu_extra_apps_histogram_other=menu_extra_apps_histogram_total;
+    for (rank=0;rank<EXTRA_APPS_HISTOGRAM_TOP_COLORS;rank++)
+        menu_extra_apps_histogram_other-=menu_extra_apps_histogram_top[rank].count;
+
+    return menu_extra_apps_histogram_total;
+}
+
+//La tabla de puertos está definida más adelante para el teclado virtual.
+extern z80_byte *keyboard_map_ports_table_speccy[8];
+
+//Ofrece al parser datos del emulador sin exponer estructuras internas.
+static long menu_extra_apps_screen_query(int query,int x,int y)
+{
+    int width=rainbow_buffer_current_width;
+    int height=rainbow_buffer_current_height;
+
+    //Leer la memoria mapeada sin introducir ciclos adicionales en la emulación.
+    if (query==EXTRA_APPS_MEMORY_BYTE)
+        return x>=0 && x<=65535 ? peek_byte_no_time((z80_int)x) : -1;
+
+    //Las ocho filas Spectrum son activas a nivel bajo; la novena es el joystick.
+    if (query==EXTRA_APPS_INPUT_ROW) {
+        if (!MACHINE_IS_SPECTRUM) return -1;
+        if (x==8) return puerto_especial_joystick & 31;
+        return x>=0 && x<8 ? (~*keyboard_map_ports_table_speccy[x]) & 31 : -1;
+    }
+
+    //Mostrar el volumen efectivo, incluido el valor actual de la envolvente.
+    if (query==EXTRA_APPS_AY_VOLUME) {
+        int volume;
+        if (!ay_chip_present.v || x<0 || x>2) return -1;
+        volume=ay_3_8912_registros[0][8+x];
+        return volume & 16 ? ultimo_valor_envolvente[0] & 15 : volume & 15;
+    }
+
+    //El estilo activo puede usar colores fuera de la paleta Spectrum.
+    if (query==EXTRA_APPS_STYLE_WAVEFORM_COLOR) return ESTILO_GUI_COLOR_WAVEFORM;
+
+    if (query==EXTRA_APPS_SCREEN_REALVIDEO) return rainbow_enabled.v ? -1 : 0;
+    if (query==EXTRA_APPS_SCREEN_MOUSE_X) return screen_rainbow_effect_get_mouse_x();
+    if (query==EXTRA_APPS_SCREEN_MOUSE_Y) return screen_rainbow_effect_get_mouse_y();
+
+    //El buffer solo representa la imagen emulada cuando RealVideo está activo.
+    if (!rainbow_enabled.v || rainbow_buffer==NULL) return -1;
+
+    if (query==EXTRA_APPS_SCREEN_PIXEL) {
+        if (x<0 || y<0 || x>=width || y>=height) return -1;
+        return rainbow_buffer[y*width+x];
+    }
+
+    //La paleta activa contiene los valores RGB que llegan al controlador de vídeo.
+    if (query==EXTRA_APPS_SCREEN_RGB && x>=0 && x<EMULATOR_TOTAL_PALETTE_COLOURS)
+        return spectrum_colortable[x] & 0xFFFFFF;
+
+    if (query==EXTRA_APPS_SCREEN_HISTOGRAM) return menu_extra_apps_histogram_refresh();
+    if (query==EXTRA_APPS_SCREEN_HISTOGRAM_OTHER) return menu_extra_apps_histogram_other;
+    if (x>=0 && x<EXTRA_APPS_HISTOGRAM_TOP_COLORS) {
+        if (query==EXTRA_APPS_SCREEN_HISTOGRAM_RGB)
+            return menu_extra_apps_histogram_top[x].count ? menu_extra_apps_histogram_top[x].rgb : -1;
+        if (query==EXTRA_APPS_SCREEN_HISTOGRAM_COUNT)
+            return menu_extra_apps_histogram_top[x].count;
+        if (query==EXTRA_APPS_SCREEN_HISTOGRAM_PALETTE)
+            return menu_extra_apps_histogram_top[x].count ? menu_extra_apps_histogram_top[x].palette : -1;
+    }
+
+    return -1;
+}
+
+//Amplía un índice de paleta en la ventana de la app, respetando sus límites visibles.
+static void menu_extra_apps_draw_palette_rect(void *window,int x,int y,int width,int height,int color)
+{
+    zxvision_window *w=(zxvision_window *)window;
+    int px,py;
+
+    //El índice reservado permite borrar píxeles usando el fondo del tema actual.
+    if (color==EXTRA_APPS_PALETTE_WINDOW_BACKGROUND) color=w->default_paper;
+    if (color<0 || color>=EMULATOR_TOTAL_PALETTE_COLOURS) return;
+    for (py=0;py<height;py++)
+        for (px=0;px<width;px++)
+            zxvision_putpixel(w,x+px,y+py,color);
+}
+
+//Dibujar una línea con el índice de paleta elegido por el estilo activo.
+static void menu_extra_apps_draw_palette_line(void *window,int x1,int y1,int x2,int y2,int color)
+{
+    if (color<0 || color>=EMULATOR_TOTAL_PALETTE_COLOURS) return;
+    zxvision_draw_line((zxvision_window *)window,x1,y1,x2,y2,color,zxvision_putpixel);
 }
 
 //Ejecuta una entrada y detiene solo la app que falle.
@@ -51829,16 +52021,35 @@ static void menu_extra_apps_geometry_name(const char *app_name,char *name,size_t
     name[used]=0;
 }
 
-//El overlay de la raiz actualiza una vez cada app, sin callbacks por ventana.
+//Número del último frame de vídeo cuyo overlay ya actualizó la lista de apps.
+//Es una sola variable compartida por todas las llamadas a la función siguiente:
+//no hay un contador distinto para cada ventana.
+static unsigned int menu_extra_apps_overlay_last_frame=0;
+
+//ZXVision llama al overlay de cada ventana abierta durante un refresco.
+//La ventana de información y todas las apps registran esta misma función.
+//Cada llamada recorre la lista completa, así que debe ejecutarse una sola vez
+//por frame de vídeo aunque ZXVision la invoque desde varias ventanas.
 static void menu_extra_apps_overlay(void)
 {
     size_t i;
 
+    //siguiente_frame_pantalla() incrementa este contador al completar un frame.
+    //Si otra ventana invoca este overlay antes del siguiente incremento, salir:
+    //de otro modo cada juego avanzaría una vez por cada ventana abierta.
+    if (menu_extra_apps_overlay_last_frame==frames_video_total_infinito) return;
+    menu_extra_apps_overlay_last_frame=frames_video_total_infinito;
+
     menu_speech_set_tecla_pulsada();
 
+    //Eliminar instancias cuyas ventanas se hayan cerrado desde otro menú.
     menu_extra_apps_prune_closed();
 
-    if (!menu_extra_apps_window->is_minimized) {
+    //Esta consulta utiliza el puntero exclusivo de la ventana informativa.
+    //No pregunta si existe alguna app: sus ventanas están en el array de instancias.
+    //Cuando la información está cerrada o minimizada, se omite este dibujo;
+    //el bucle de apps situado debajo continúa funcionando igualmente.
+    if (zxvision_if_window_already_exists(menu_extra_apps_window) && !menu_extra_apps_window->is_minimized) {
         zxvision_clear_window_contents(menu_extra_apps_window);
         zxvision_print_string_defaults_fillspc_format(menu_extra_apps_window,1,0,"Open apps: %d",(int)menu_extra_apps_count);
 
@@ -51852,6 +52063,8 @@ static void menu_extra_apps_overlay(void)
         zxvision_draw_window_contents(menu_extra_apps_window);
     }
 
+    //Actualizar las ventanas de las apps desde la lista, sin depender de cuál
+    //de sus overlays provocó esta llamada ni de si existe la información.
     for (i=0;i<menu_extra_apps_count;i++) {
         menu_extra_app_instance *instance=&menu_extra_apps_instances[i];
         zxvision_window *window=instance->window;
@@ -51880,7 +52093,9 @@ static void menu_extra_apps_overlay(void)
     }
 }
 
-//Abre la ventana raíz y activa su overlay para gestionar las apps cargadas.
+//Crear la ventana informativa únicamente al seleccionar su opción de menú.
+//Registrar el mismo overlay permite actualizar la lista incluso con cero apps,
+//cuando ninguna ventana de app podría provocar la llamada.
 static void menu_extra_apps_ensure_root_window(void)
 {
     if (!zxvision_if_window_already_exists(menu_extra_apps_window)) {
@@ -51934,9 +52149,9 @@ void menu_extra_apps_load(MENU_ITEM_PARAMETERS)
     forth=extra_apps_forth_load_binary(path);
     if (forth==NULL) {
         if (extra_apps_binary_required_parser_version(path)>EXTRA_APPS_PARSER_VERSION)
-            menu_warn_message("Extra app requires a newer ZEsarUX");
+            menu_error_message("Extra app requires a newer ZEsarUX");
         else
-            menu_warn_message("Could not load extra app file");
+            menu_error_message("Could not load extra app file");
         return;
     }
 
@@ -51944,6 +52159,9 @@ void menu_extra_apps_load(MENU_ITEM_PARAMETERS)
     extra_apps_forth_set_tone_callback(forth,audio_menu_tone_generator_play_freq);
     extra_apps_forth_set_tone_active_callback(forth,menu_extra_apps_tone_active);
     extra_apps_forth_set_key_callback(forth,menu_extra_apps_read_key);
+    extra_apps_forth_set_screen_query_callback(forth,menu_extra_apps_screen_query);
+    extra_apps_forth_set_palette_rect_callback(forth,menu_extra_apps_draw_palette_rect);
+    extra_apps_forth_set_palette_line_callback(forth,menu_extra_apps_draw_palette_line);
 
     //Ejecutar las instrucciones principales de la aplicación compilada.
     if (extra_apps_forth_run(forth)!=0) {
@@ -51974,9 +52192,6 @@ void menu_extra_apps_load(MENU_ITEM_PARAMETERS)
     menu_extra_apps_geometry_name(extra_apps_forth_name(forth),geometry_name,sizeof(geometry_name));
     snprintf(instance->geometry_name,sizeof(instance->geometry_name),"%s",geometry_name);
 
-    //El overlay de la raíz mantiene actualizadas todas las apps abiertas.
-    menu_extra_apps_ensure_root_window();
-
     extra_apps_forth_window_size(forth,&app_width,&app_height);
     width=app_width;
     height=app_height;
@@ -51998,11 +52213,19 @@ void menu_extra_apps_load(MENU_ITEM_PARAMETERS)
     total_height=height-2;
     if (total_width<app_width-1) total_width=app_width-1;
     if (total_height<app_height-2) total_height=app_height-2;
+    //El área desplazable puede ser más alta que la ventana visible.
+    app_height=extra_apps_forth_window_total_height(forth);
+    if (app_height>2 && total_height<app_height-2) total_height=app_height-2;
 
     snprintf(title,sizeof(title),"%s",extra_apps_forth_title(forth));
     zxvision_new_window_gn_cim(window,x,y,width,height,total_width,total_height,title,
         "extraapps",is_minimized,is_maximized,old_width,old_height);
     window->can_be_backgrounded=1;
+
+    //Registrar el overlay en esta ventana permite seguir actualizando las apps
+    //sin abrir la ventana informativa. Varias ventanas pueden llamarlo durante
+    //el mismo frame; el contador anterior evita ejecutar dos veces el bucle.
+    zxvision_set_window_overlay(window,menu_extra_apps_overlay);
     menu_extra_apps_count++;
     zxvision_activate_this_window(window);
     zxvision_draw_window(window);
@@ -52079,8 +52302,8 @@ static void menu_extra_apps_run_window(zxvision_window *focus)
         if (instance!=NULL) {
             menu_extra_apps_close(instance);
         } else {
-            //Al cerrar la raiz se cierran tambien sus apps y sus overlays.
-            while (menu_extra_apps_count>0) menu_extra_apps_close(&menu_extra_apps_instances[0]);
+            //El foco no corresponde a ninguna instancia: se está cerrando la
+            //ventana informativa. Las apps conservan sus ventanas y overlays.
             util_add_window_geometry_compact(menu_extra_apps_window);
             zxvision_activate_this_window(menu_extra_apps_window);
             zxvision_destroy_window(menu_extra_apps_window);
@@ -52088,7 +52311,7 @@ static void menu_extra_apps_run_window(zxvision_window *focus)
     }
 }
 
-//Abre la raíz y gestiona la ventana pulsada, si pertenece a una extra app.
+//Abrir la información desde el menú o atender la app pulsada en segundo plano.
 void menu_extra_apps(MENU_ITEM_PARAMETERS)
 {
     zxvision_window *focus=menu_extra_apps_window;
@@ -52100,10 +52323,18 @@ void menu_extra_apps(MENU_ITEM_PARAMETERS)
     }
 
     menu_extra_apps_prune_closed();
-    menu_extra_apps_ensure_root_window();
 
-    instance=menu_extra_apps_find(which_window_pointer_clicked_on_background);
-    if (instance!=NULL) focus=instance->window;
+    //El gestor de ventanas conserva el puntero del último clic, incluso después
+    //de terminar la conmutación. El nombre solo está presente mientras atiende
+    //un clic de fondo; al elegir el item del menú ya se ha borrado.
+    if (which_window_name_clicked_on_background[0]) {
+        instance=menu_extra_apps_find(which_window_pointer_clicked_on_background);
+        if (instance!=NULL) focus=instance->window;
+    }
+
+    //Al pulsar una app no se crea la ventana informativa. Al elegir el item de
+    //menú, o al pulsar la propia ventana informativa, sí se activa esa ventana.
+    if (focus==menu_extra_apps_window) menu_extra_apps_ensure_root_window();
 
     menu_extra_apps_run_window(focus);
 }

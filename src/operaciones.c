@@ -7137,8 +7137,7 @@ z80_byte lee_puerto_spectrum_no_time(z80_byte puerto_h,z80_byte puerto_l)
     }
 
     //El VG93 de Scorpion, incluido GMX, responde durante TR-DOS.
-    if (MACHINE_IS_SCORPION && trd_enabled.v &&
-        scorpion_trdos_is_active() && reg_pc<0x4000 &&
+    if (MACHINE_IS_SCORPION && scorpion_trdos_is_active() &&
         (puerto_l==0x1f || puerto_l==0x3f || puerto_l==0x5f ||
          puerto_l==0x7f || puerto_l==0xff)) {
         return vg93_read_port(puerto);
@@ -7535,22 +7534,31 @@ z80_byte lee_puerto_spectrum_no_time(z80_byte puerto_h,z80_byte puerto_l)
     int puerto_kempston=MACHINE_IS_SCORPION_GMX ?
         ((puerto_l & 0x27)==0x07 && scorpion_gmx_kempston_port_enabled(puerto)) :
         ((puerto_l & (1+32+64+128))==1);
+
+    // Durante TR-DOS, 1Fh pertenece al VG93 y no al joystick.
+    if (MACHINE_IS_SCORPION && scorpion_trdos_is_active()) puerto_kempston=0;
+
     if (puerto_kempston && !(MACHINE_IS_INVES)) {
 
         if (joystick_emulation==JOYSTICK_KEMPSTON ||
                 (lightgun_emulation_enabled.v && (lightgun_emulation_type==GUNSTICK_KEMPSTON || lightgun_emulation_type==DEFENDER_LIGHTGUN))
                 ) {
+
+            // Dejar a uno los bits superiores del Kempston de Scorpion.
+            if (MACHINE_IS_SCORPION) {
+                return 0xe0 | (get_kempston_value() & 0x1f);
+            }
             return get_kempston_value();
         }
 
+        //Máquinas que tienen kempston "de serie", si está deshabilitado en ZEsarUX,
+        //deben retornar valor de "no hay boton ni direccion pulsada" en vez del valor de bus idle
 
-        //Máquinas que tienen kempston "de serie", si está deshabiliado en ZEsarUX, debe retornar 0 en vez del valor de bus idle
         //Kempston en zxuno, cuando no esta seleccionado kempston devolver 0 en vez de FF o si no, la bios no funciona
         if (MACHINE_IS_ZXUNO) return 0;
 
-        // El menu nmi de Scorpion lee Kempston aunque no se haya seleccionado
-        // en el menú.
-        if (MACHINE_IS_SCORPION) return 0;
+        // La ROM Turbo+ comprueba D5-D7 de 1Fh; los cinco botones quedan a cero.
+        if (MACHINE_IS_SCORPION) return 0xe0;
 
         //Los juegos: alteregobeta, xnx, y todos los de los mojon twins, leen el joystick kempston
         //Si retorno el valor del bus idle, esos juegos se saltan los menus , como si hubiese tecla pulsada
@@ -9302,8 +9310,7 @@ Port: 10-- ---- ---- --0-
    }
 
    //Los accesos directos al VG93 de Scorpion, incluido GMX, usan el controlador común.
-    if (MACHINE_IS_SCORPION && trd_enabled.v &&
-        scorpion_trdos_is_active() && reg_pc<0x4000 &&
+    if (MACHINE_IS_SCORPION && scorpion_trdos_is_active() &&
         (puerto_l==0x1f || puerto_l==0x3f || puerto_l==0x5f ||
          puerto_l==0x7f || puerto_l==0xff)) {
         vg93_write_port(puerto,value);

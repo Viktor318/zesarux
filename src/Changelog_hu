@@ -1,4 +1,4 @@
-ZEsarUX 13.1 - Zorro edition. 2026. október 6.
+ZEsarUX 14-RC - Zorro edition. 2026. december 14.
 
 * Új funkciók:
 
@@ -67,6 +67,7 @@ Továbbfejlesztett ZX Vision:
 - Bekapcsolható a "Rövid menünevek a felső menüben" beállítás
 - Mappa kiválasztásakor az bekerül a legutóbbi fájlok/mappák listájába (például az esxdos kezelő könyvtára vagy a QL mdv)
 - Rákattinthatsz egy korábbi almenüre
+- Kilépéskor beállítható, hogy induláskor újranyíljanak-e az ablakok
 
 Továbbfejlesztett ZX Desktop:
 - Az ikonok ábécérendbe rendezhetők
@@ -92,6 +93,7 @@ ZX Evo TSConf javítások:
 - IDE Nemo emuláció
 - IDE Smuc emuláció
 - Frissítve a legújabb ROM-ra
+- A DAC (Covox Pentagon) alapból bekapcsolva
 - Javítva a görgetésszámláló és a raszter megszakítás
 - Javítva a DMA burst igazítás és a burst körbefordulás
 - Javítva a nulladik csempe átlátszósága
@@ -123,6 +125,8 @@ Javítva a hullámforma utolsó sorának kirajzolása a Hullámforma ablakban
 Javítva az extra paraméterekkel újradefiniált felső gomb megnyomása
 Javítva az ULA+ paletta dekódolása TBBlue-n. Köszönet: Ignacio Monge
 Javítva a másolás-beillesztés és a ZRCP send-ascii* parancsai Amstrad CPC-n
+Javítva TS2068-on: az EXROM az F4 porttal kiválasztott mindegyik 8 KB-os részben látszik. Köszönet: nchiker
+Javítva a hangminták túlcsordulása PCW-n
 
 ----
 
