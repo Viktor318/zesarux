@@ -249,6 +249,15 @@ upstream `main` branch; v13.1-B1-hu.1 is based on 13.1 Beta 1). The changes of Z
 
 ### Upstream
 
+- Merged the upstream state of 2026-12-14 (36 commits): **ZEsarUX version
+  14.0-RC** (the fork now shows as "14.0-RC-hu.1"); on exit you can choose
+  whether windows are reopened on start; Extra Apps: the parser got screen,
+  mouse, AY volume and memory inspection, and loading an app no longer opens
+  the info window; Scorpion: fixed Kempston joystick and TR-DOS ports, no
+  crash with TRD disks; TS2068: the EXROM is mirrored in all eight 8 KB
+  chunks; TSConf: DAC enabled by default; PCW: fixed audio sample overflow;
+  fixed the file selector for custom ROMs; extended FAQ. The AY stereo
+  setting stays in the AY mixer.
 - Merged the upstream state of 2026-12-07 (19 commits): a grid is shown
   while moving the ZX Desktop icons, new icons and file links go to the
   mouse position, better file type filters; Scorpion: at normal speed each

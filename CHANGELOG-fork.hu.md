@@ -252,6 +252,16 @@ fejlesztői változata; a v13.1-B1-hu.1 a 13.1 Beta 1-re épül). A ZEsarUX saj�
 
 ### Upstream
 
+- Beolvasztva az upstream 2026-12-14-i állapota (36 commit): **a ZEsarUX
+  verziója 14.0-RC** (a fork így „14.0-RC-hu.1”-ként jelenik meg); kilépéskor
+  beállítható, hogy induláskor újranyíljanak-e az ablakok; Extra
+  alkalmazások: a parancsértelmező bővült (képernyő, egér, AY-hangerő,
+  memória kiolvasása), betöltéskor nem nyílik meg az információs ablak;
+  Scorpion: javított Kempston joystick és TR-DOS-portok, TRD-lemezzel nem
+  omlik össze; TS2068: az EXROM mind a nyolc 8 KB-os helyen látszik; TSConf:
+  a DAC alapból bekapcsolva; PCW: javított hangminta-túlcsordulás; javított
+  fájlválasztó az egyedi ROM-nál; bővült GYIK. Az AY sztereó beállítása
+  továbbra is az AY-keverőben van.
 - Beolvasztva az upstream 2026-12-07-i állapota (19 commit): a ZX Desktop
   ikonjainak mozgatásakor rács látszik, az új ikon és fájlhivatkozás az egér
   helyére kerül, jobb fájltípus-szűrők; Scorpion: normál sebességen az
