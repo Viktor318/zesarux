@@ -252,6 +252,15 @@ fejlesztői változata; a v13.1-B1-hu.1 a 13.1 Beta 1-re épül). A ZEsarUX saj�
 
 ### Upstream
 
+- Beolvasztva az upstream 2026-12-19-i állapota (38 commit): **az
+  Ablakváltó új neve Programdokk** (Process Dock), és programok tűzhetők ki
+  rá (jobb kattintás: *Kitűzés a Programdokkra*; `--process-switcher-pin-window`):
+  a kitűzött programra kattintva megnyílik, akkor is, ha nincs nyitva; Extra
+  alkalmazások: induláskor betölthetők (`--extra-app-load`), a nyitva hagyottak
+  a beállításokkal együtt mentődnek; Next: Radastan képmód (128×96, 16 szín);
+  hibaüzenet, ha a Fájlkezelőben nem sikerül a másolás; ZXInfo-böngésző az új
+  API-val. A fork Programdokkja továbbra is jobb alul van. A Programdokk
+  „védett” beállítása eddig „rögzítve” volt, hogy ne keveredjen a kitűzéssel.
 - Beolvasztva az upstream 2026-12-14-i állapota (36 commit): **a ZEsarUX
   verziója 14.0-RC** (a fork így „14.0-RC-hu.1”-ként jelenik meg); kilépéskor
   beállítható, hogy induláskor újranyíljanak-e az ablakok; Extra

@@ -249,6 +249,16 @@ upstream `main` branch; v13.1-B1-hu.1 is based on 13.1 Beta 1). The changes of Z
 
 ### Upstream
 
+- Merged the upstream state of 2026-12-19 (38 commits): **the process
+  switcher is now the Process Dock** (in Hungarian: *Programdokk*), and apps
+  can be pinned to it (right click: *Pin to Process Dock*;
+  `--process-switcher-pin-window`): clicking a pinned app opens it even when
+  it is not open; Extra Apps: can be loaded on startup (`--extra-app-load`),
+  and the open ones are saved with the configuration; Next: Radastan video
+  mode (128×96, 16 colours); error message when copying fails in File
+  Utilities; ZXInfo browser updated to the new API. The fork's Process Dock
+  stays at the bottom right. The Hungarian name of the "immutable" setting
+  changed from "rögzítve" to "védett" so it is not confused with pinning.
 - Merged the upstream state of 2026-12-14 (36 commits): **ZEsarUX version
   14.0-RC** (the fork now shows as "14.0-RC-hu.1"); on exit you can choose
   whether windows are reopened on start; Extra Apps: the parser got screen,

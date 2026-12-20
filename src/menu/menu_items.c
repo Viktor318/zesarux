@@ -17942,16 +17942,15 @@ void menu_online_browse_zxinfowos(MENU_ITEM_PARAMETERS)
         //Old V2
         //sprintf (query_url,"/api/zxinfo/v2/search?query=%s&mode=compact&sort=rel_desc&size=100&offset=0&contenttype=SOFTWARE",query_search_normalized);
 
-        //New V3
-        sprintf (query_url,"/v3/search?query=%s&mode=compact&sort=rel_desc&size=100&offset=0&contenttype=SOFTWARE&output=flat",query_search_normalized);
+        //API v5: el termino de busqueda forma parte de la ruta
+        sprintf (query_url,"/v5/search/titles/%s?mode=compact&sort=rel_desc&size=100&offset=0&contenttype=SOFTWARE&output=flat",query_search_normalized);
 
 
         char query_id[256];
 
         //Old V2
         //menu_online_browse_zxinfowos_query(query_id,"a.zxinfo.dk",query_url,"hits.","_id=","fulltitle=","",0,"Spectrum games","No results found");
-        //New V3 http://v3.zxinfo.dk
-        menu_online_browse_zxinfowos_query(query_id,"v3.zxinfo.dk",query_url,"hits.","_id=","title=","",0,"Spectrum games","No results found");
+        menu_online_browse_zxinfowos_query(query_id,"api.zxinfo.dk",query_url,"hits.","_id=","title=","",0,"Spectrum games","No results found");
 
         //gestionar resultado vacio
         if (query_id[0]==0) {
@@ -17974,18 +17973,15 @@ void menu_online_browse_zxinfowos(MENU_ITEM_PARAMETERS)
         //Old V2
         //sprintf (query_url,"/api/zxinfo/games/%s?mode=compact",query_id);
 
-        //New V3
-        sprintf (query_url,"/v3/games/%s?mode=compact&output=flat",query_id);
+        //API v5 devuelve los archivos de cada entrada en formato plano
+        sprintf (query_url,"/v5/entries/%s?output=flat",query_id);
 
-
-        //New v3 http://v3.zxinfo.dk/v3/games/0000438?mode=compact&output=flat
 
         //Old V2
         //menu_online_browse_zxinfowos_query(query_id,"a.zxinfo.dk",query_url,"releases.","url=","format=","",1,"Releases",
         //									"No results found. Maybe there are no releases available or the game is copyright protected");
 
-        //New V3
-        menu_online_browse_zxinfowos_query(query_id,"v3.zxinfo.dk",query_url,"releases.","path=","format=","",1,"Releases",
+        menu_online_browse_zxinfowos_query(query_id,"api.zxinfo.dk",query_url,"releases.","path=","format=","",1,"Releases",
                                             "No results found. Maybe there are no releases available or the game is copyright protected");
 
 
@@ -20033,11 +20029,13 @@ void menu_windows(MENU_ITEM_PARAMETERS)
         if_zxvision_topbar_menu_will_not_have_title(array_menu_common);
 
         menu_add_item_menu_en_es_ca(array_menu_common,MENU_OPCION_NORMAL,menu_process_switcher,NULL,
-            "~~Process switcher","~~Process switcher","~~Process switcher");
+            "~~Process Dock","Dock de ~~Procesos","Dock de ~~Processos");
         menu_add_item_menu_se_cerrara(array_menu_common);
         menu_add_item_menu_genera_ventana(array_menu_common);
-        menu_add_item_menu_tooltip(array_menu_common,"Process switcher");
-        menu_add_item_menu_ayuda(array_menu_common,"Process switcher");
+        menu_add_item_menu_tooltip(array_menu_common,"The Process Dock shows open windows and pinned apps");
+        menu_add_item_menu_ayuda(array_menu_common,"The Process Dock shows open windows and pinned apps. "
+            "Click an open app to switch to its window, or click a pinned app to open it. "
+            "Right-click an icon for more options.");
         menu_add_item_menu_shortcut(array_menu_common,'p');
 
         if (zxdesktop_configurable_icons_enabled_and_visible()) {
@@ -49272,7 +49270,7 @@ void menu_toys(MENU_ITEM_PARAMETERS)
         menu_add_item_menu_se_cerrara(array_menu_toys);
         menu_add_item_menu_genera_ventana(array_menu_toys);
 
-        menu_add_item_menu_en_es_ca(array_menu_toys,MENU_OPCION_NORMAL,menu_extra_apps_load,NULL,
+        menu_add_item_menu_en_es_ca(array_menu_toys,MENU_OPCION_NORMAL,menu_extra_apps_load_fileselector,NULL,
             "Extra App Load","Cargar Extra App","Carregar Extra App");
         menu_add_item_menu_se_cerrara(array_menu_toys);
         menu_add_item_menu_genera_ventana(array_menu_toys);
@@ -49427,18 +49425,35 @@ void menu_process_switcher_draw_icon_get_xy(zxvision_window *ventana,int indice_
 
 #define PROCESS_SWITCHER_MAXIMUM_ICONS 256
 
-//Array de punteros a ventanas zxvision, donde se ordenaran por antiguedad
-zxvision_window *menu_process_switcher_sorted_list[PROCESS_SWITCHER_MAXIMUM_ICONS];
+//Estructura para guardar los iconos a mostrar, tanto ventanas abiertas como botones fijos a ventanas no necesariamente abiertas
+
+
+struct s_new_menu_process_switcher_sorted_list new_menu_process_switcher_sorted_list[PROCESS_SWITCHER_MAXIMUM_ICONS];
+
+//Viejo Array de punteros a ventanas zxvision, donde se ordenaran por antiguedad
+//zxvision_window *menu_process_switcher_sorted_list[PROCESS_SWITCHER_MAXIMUM_ICONS];
 
 int menu_process_switcher_total_icons=0;
 int anterior_menu_process_switcher_total_icons=0;
+int menu_process_switcher_iconos_fijos=0;
 
+/*
 zxvision_window *menu_process_switcher_get_window_n(int indice_buscar)
 {
 
     if (indice_buscar<0 || indice_buscar>=menu_process_switcher_total_icons) return NULL;
 
-    else return menu_process_switcher_sorted_list[indice_buscar];
+    else return new_menu_process_switcher_sorted_list[indice_buscar].ventana;
+
+}
+*/
+
+int menu_process_switcher_get_window_n(int indice_buscar)
+{
+
+    if (indice_buscar<0 || indice_buscar>=menu_process_switcher_total_icons) return -1;
+
+    else return indice_buscar;
 
 }
 
@@ -49501,29 +49516,48 @@ void menu_process_switcher_handle_click(zxvision_window *ventana)
     if (indice_total_icono>=0) {
 
 
-        zxvision_window *ventana_pulsada=menu_process_switcher_get_window_n(indice_total_icono/*,ventana*/);
+        //zxvision_window *ventana_pulsada=menu_process_switcher_get_window_n(indice_total_icono);
 
-        if (ventana_pulsada!=NULL) {
-            //printf("Ventana pulsada: %s\n",ventana_pulsada->geometry_name);
+        int pulsada=menu_process_switcher_get_window_n(indice_total_icono);
+        if (pulsada>=0) {
+
+        //if (ventana_pulsada!=NULL) {
+
+            zxvision_window *ventana_pulsada=new_menu_process_switcher_sorted_list[pulsada].ventana;
+
+            if (ventana_pulsada!=NULL) {
+
+                //printf("Ventana pulsada: %s\n",ventana_pulsada->geometry_name);
 
 
-            //TODO: esto funciona aunque no estoy del todo seguro que vaya a ir bien siempre...
-            clicked_on_background_windows=1;
+                //TODO: esto funciona aunque no estoy del todo seguro que vaya a ir bien siempre...
+                clicked_on_background_windows=1;
 
-            //strcpy(which_window_name_clicked_on_background,ventana_pulsada->geometry_name);
-            zxvision_set_which_window_name_clicked_on_background(ventana_pulsada);
+                //strcpy(which_window_name_clicked_on_background,ventana_pulsada->geometry_name);
+                zxvision_set_which_window_name_clicked_on_background(ventana_pulsada);
 
-            //Decir que hay que salir de aqui yendo a background, pero sin tener que dejar flag de background para la siguiente ventana
-            menu_process_switcher_conmutar_ventana=1;
+                //Decir que hay que salir de aqui yendo a background, pero sin tener que dejar flag de background para la siguiente ventana
+                menu_process_switcher_conmutar_ventana=1;
 
-            //desminimizar ventana si estaba minimizada
-            if (ventana_pulsada->is_minimized) {
-                //printf("desminimizar ventana\n");
-                zxvision_toggle_minimize_window(ventana_pulsada);
+                //desminimizar ventana si estaba minimizada
+                if (ventana_pulsada->is_minimized) {
+                    //printf("desminimizar ventana\n");
+                    zxvision_toggle_minimize_window(ventana_pulsada);
+                }
+            }
+
+            else {
+                //Es un icono fijado. Pues abrirlo pues no está abierta
+                if (new_menu_process_switcher_sorted_list[pulsada].fijado) {
+                    zxvision_open_window_by_name(new_menu_process_switcher_sorted_list[pulsada].geometry_name);
+                }
             }
         }
     }
 }
+
+void menu_process_switcher_get_open_apps(zxvision_window *w);
+void menu_process_switcher_remove_fixed_app(char *geometry_name);
 
 void menu_process_switcher_handle_click_right(zxvision_window *ventana)
 {
@@ -49532,77 +49566,142 @@ void menu_process_switcher_handle_click_right(zxvision_window *ventana)
     if (indice_total_icono>=0) {
 
 
-        zxvision_window *ventana_pulsada=menu_process_switcher_get_window_n(indice_total_icono);
+        //zxvision_window *ventana_pulsada=menu_process_switcher_get_window_n(indice_total_icono);
 
-        if (ventana_pulsada!=NULL) {
-            //printf("Ventana pulsada: %s\n",ventana_pulsada->geometry_name);
+        int pulsada=menu_process_switcher_get_window_n(indice_total_icono);
+        if (pulsada>=0) {
 
+        //if (ventana_pulsada!=NULL) {
 
+            zxvision_window *ventana_pulsada=new_menu_process_switcher_sorted_list[pulsada].ventana;
 
-            //Quiero que el menu aparezca cerca del raton
-            zxvision_set_next_menu_position_from_current_mouse();
+            if (ventana_pulsada!=NULL) {
 
-            //Pero si process switcher esta siempre visible, apareceria por encima, desactivarlo temporalmente
-            int antes_always_visible=ventana->always_visible;
-
-            ventana->always_visible=0;
-
-            //Esto muy parecido a process management pero no igual
-            int respuesta=menu_simple_six_choices("Action","Do you want to",
-                (ventana_pulsada->is_minimized ? "Unminimize" : "Minimize"),
-                (ventana_pulsada->is_maximized ? "Unmaximize" : "Maximize"),
-                "Switch always visible","Information","Close","Create link on DAVID Desktop");
-
-            ventana->always_visible=antes_always_visible;
-            zxvision_reset_set_next_menu_position();
+                //printf("Ventana pulsada: %s\n",ventana_pulsada->geometry_name);
 
 
-            switch (respuesta) {
 
-                case 1:
-                    //decimos que la ventana a minimizar no se dibujara como si fuera activa
-                    zxvision_reset_ventana_tipo_activa();
-                    zxvision_toggle_minimize_window(ventana_pulsada);
-                    //despues del maximize, se ha redibujado esa ventana maximizada
-                    //de alguna manera afectando a la ventana que es activa ahora
-                    //hacer draw_window de nuestra ventana para corregir esto
-                    //TODO: esto no se hace igual desde process management, al hacer maximize o minimize,
-                    //no estoy seguro por que alli no hace falta
+                //Quiero que el menu aparezca cerca del raton
+                zxvision_set_next_menu_position_from_current_mouse();
 
-                    zxvision_set_ventana_tipo_activa();
-                    zxvision_draw_window(ventana);
-                break;
+                //Pero si process switcher esta siempre visible, apareceria por encima, desactivarlo temporalmente
+                int antes_always_visible=ventana->always_visible;
 
-                case 2:
-                    //decimos que la ventana a maximizar no se dibujara como si fuera activa
-                    zxvision_reset_ventana_tipo_activa();
-                    zxvision_toggle_maximize_window(ventana_pulsada);
-                    //despues del maximize, se ha redibujado esa ventana maximizada
-                    //de alguna manera afectando a la ventana que es activa ahora
-                    //hacer draw_window de nuestra ventana para corregir esto
+                ventana->always_visible=0;
 
-                    zxvision_set_ventana_tipo_activa();
-                    zxvision_draw_window(ventana);
-                break;
+                int ventana_fijada=new_menu_process_switcher_sorted_list[pulsada].fijado;
 
-                case 3:
-                    ventana_pulsada->always_visible ^=1;
-                break;
+                //Esto muy parecido a process management pero no igual
+                int respuesta=menu_simple_seven_choices("Action","Do you want to",
+                    (ventana_pulsada->is_minimized ? "Unminimize" : "Minimize"),
+                    (ventana_pulsada->is_maximized ? "Unmaximize" : "Maximize"),
+                    "Switch always visible","Information","Close",
+                    (ventana_fijada ? "Unpin from Process Dock" : "Pin to Process Dock"),
+                    "Create link on DAVID Desktop");
 
-                case 4:
-                    menu_display_window_list_info(ventana_pulsada);
-                break;
+                ventana->always_visible=antes_always_visible;
+                zxvision_reset_set_next_menu_position();
 
 
-                case 5:
-                    zxvision_window_delete_this_window(ventana_pulsada);
-                break;
+                switch (respuesta) {
 
-                case 6:
-                    zxvision_create_link_desktop_from_window(ventana_pulsada);
-                break;
+                    case 1:
+                        //decimos que la ventana a minimizar no se dibujara como si fuera activa
+                        zxvision_reset_ventana_tipo_activa();
+                        zxvision_toggle_minimize_window(ventana_pulsada);
+                        //despues del maximize, se ha redibujado esa ventana maximizada
+                        //de alguna manera afectando a la ventana que es activa ahora
+                        //hacer draw_window de nuestra ventana para corregir esto
+                        //TODO: esto no se hace igual desde process management, al hacer maximize o minimize,
+                        //no estoy seguro por que alli no hace falta
+
+                        zxvision_set_ventana_tipo_activa();
+                        zxvision_draw_window(ventana);
+                    break;
+
+                    case 2:
+                        //decimos que la ventana a maximizar no se dibujara como si fuera activa
+                        zxvision_reset_ventana_tipo_activa();
+                        zxvision_toggle_maximize_window(ventana_pulsada);
+                        //despues del maximize, se ha redibujado esa ventana maximizada
+                        //de alguna manera afectando a la ventana que es activa ahora
+                        //hacer draw_window de nuestra ventana para corregir esto
+
+                        zxvision_set_ventana_tipo_activa();
+                        zxvision_draw_window(ventana);
+                    break;
+
+                    case 3:
+                        ventana_pulsada->always_visible ^=1;
+                    break;
+
+                    case 4:
+                        menu_display_window_list_info(ventana_pulsada);
+                    break;
+
+
+                    case 5:
+                        zxvision_window_delete_this_window(ventana_pulsada);
+                    break;
+
+                    case 6:
+                        if (!ventana_fijada) {
+                            //fijar al process switcher
+                            menu_process_switcher_add_fixed_app(ventana_pulsada->geometry_name);
+
+                            //regenerar la lista
+                            menu_process_switcher_get_open_apps(ventana);
+                        }
+
+                        //desfijar
+                        else {
+                            menu_process_switcher_remove_fixed_app(ventana_pulsada->geometry_name);
+                            //regenerar la lista
+                            menu_process_switcher_get_open_apps(ventana);
+                        }
+
+                    break;
+
+                    case 7:
+                        zxvision_create_link_desktop_from_window(ventana_pulsada);
+                    break;
+                }
+
             }
 
+            else {
+                //Es un icono fijado. Pues abrirlo pues no está abierta
+                if (new_menu_process_switcher_sorted_list[pulsada].fijado) {
+
+
+                    //Quiero que el menu aparezca cerca del raton
+                    zxvision_set_next_menu_position_from_current_mouse();
+
+                    //Pero si process switcher esta siempre visible, apareceria por encima, desactivarlo temporalmente
+                    int antes_always_visible=ventana->always_visible;
+
+                    ventana->always_visible=0;
+
+                    //Esto muy parecido a process management pero no igual
+                    int respuesta=menu_simple_one_choices("Action","Do you want to",
+                        "Unpin from Process Dock");
+
+                    ventana->always_visible=antes_always_visible;
+                    zxvision_reset_set_next_menu_position();
+
+
+                    switch (respuesta) {
+
+                        case 1:
+                            //quitar de apps fijas
+                            menu_process_switcher_remove_fixed_app(new_menu_process_switcher_sorted_list[pulsada].geometry_name);
+                            //regenerar la lista
+                            menu_process_switcher_get_open_apps(ventana);
+                        break;
+
+                    }
+                }
+            }
         }
     }
 }
@@ -49629,7 +49728,7 @@ void menu_process_switcher_draw_recuadro(zxvision_window *ventana,int offset_x,i
 }
 
 void menu_process_switcher_draw_icon(zxvision_window *ventana,char *geometry_name,int indice_icono,
-    int seleccionado_indice_icono,int si_tarea_actual,int minimizada)
+    int seleccionado_indice_icono,int si_tarea_actual,int minimizada,int iniciada)
 {
 
     char **puntero_bitmap;
@@ -49686,6 +49785,22 @@ void menu_process_switcher_draw_icon(zxvision_window *ventana,char *geometry_nam
         menu_process_switcher_draw_recuadro(ventana,offset_x,offset_y,ancho_recuadro,alto_recuadro,color_recuadro);
     }
 
+    //Si esta iniciada, misma barra debajo que sale en iconos de zx desktop con ventanas iniciadas
+    if (iniciada) {
+        //recuadro alrededor
+        int x_linea=offset_x;
+        int y_linea=offset_y+ZESARUX_ASCII_LOGO_ANCHO;
+        int color_linea=ESTILO_GUI_TINTA_NO_DISPONIBLE;
+
+        int x,y;
+        for (x=0;x<ZESARUX_ASCII_LOGO_ALTO;x++) {
+            for (y=0;y<2;y++) {
+                zxvision_putpixel(ventana,x_linea+x,y_linea+y,color_linea);
+            }
+        }
+
+    }
+
     //Si esta minimizada, mismo puntito que sale en iconos de zx desktop con ventanas minimizadas
     if (minimizada) {
         //recuadro alrededor
@@ -49715,16 +49830,28 @@ void menu_process_switcher_draw_icon(zxvision_window *ventana,char *geometry_nam
     if (id_ventana>=0) short_name=zxvision_known_window_names_array[id_ventana].nombre_corto;
     else short_name=geometry_name;
 
-    menu_process_switcher_draw_icon_text(offset_x,offset_y+ZESARUX_ASCII_LOGO_ALTO,short_name,max_texto);
+    menu_process_switcher_draw_icon_text(offset_x,offset_y+ZESARUX_ASCII_LOGO_ALTO+2,short_name,max_texto);
+
+}
+
+int menu_process_switcher_search_fixed_icons(char *geometry_name)
+{
+    int i;
+
+    for (i=0;i<menu_process_switcher_iconos_fijos;i++) {
+        if (!strcasecmp(geometry_name,new_menu_process_switcher_sorted_list[i].geometry_name)) return i;
+    }
+
+    return -1;
 
 }
 
 
-
-
 int menu_process_switcher_get_total_tasks(zxvision_window *w)
 {
-    int total_tasks=0;
+    int total_tasks=menu_process_switcher_iconos_fijos;
+
+    int mostrado_error_limite=0;
 
     if (zxvision_current_window!=NULL) {
 
@@ -49738,10 +49865,35 @@ int menu_process_switcher_get_total_tasks(zxvision_window *w)
             //Si es una ventana que permite background y ademas no somos nosotros mismos
             if (pointer_window->can_be_backgrounded && pointer_window!=w) {
 
-                //La metemos en el array que se va a ordenar despues
-                menu_process_switcher_sorted_list[total_tasks]=pointer_window;
+                //Ver si la app abierta coincide con alguna de los iconos fijos
+                int existe_fijo=menu_process_switcher_search_fixed_icons(pointer_window->geometry_name);
 
-                total_tasks++;
+                if (existe_fijo>=0) {
+                    //Indicamos puntero a ventana en la app fija
+                    new_menu_process_switcher_sorted_list[existe_fijo].ventana=pointer_window;
+                    new_menu_process_switcher_sorted_list[existe_fijo].abierta=1;
+                }
+
+                else {
+
+                    if (total_tasks==PROCESS_SWITCHER_MAXIMUM_ICONS) {
+                        if (!mostrado_error_limite) debug_printf(VERBOSE_DEBUG,"Process switcher: reached maximum icons: %d",PROCESS_SWITCHER_MAXIMUM_ICONS);
+                        mostrado_error_limite=1;
+                    }
+
+                    else {
+
+                        //La metemos en el array que se va a ordenar despues
+                        new_menu_process_switcher_sorted_list[total_tasks].ventana=pointer_window;
+                        new_menu_process_switcher_sorted_list[total_tasks].abierta=1;
+                        new_menu_process_switcher_sorted_list[total_tasks].fijado=0;
+                        strcpy(new_menu_process_switcher_sorted_list[total_tasks].geometry_name,pointer_window->geometry_name);
+
+                        total_tasks++;
+
+                    }
+
+                }
 
             }
 
@@ -49753,41 +49905,82 @@ int menu_process_switcher_get_total_tasks(zxvision_window *w)
     return total_tasks;
 }
 
-int menu_process_switcher_sort_funct(const zxvision_window **d1, const zxvision_window **d2)
+int menu_process_switcher_sort_funct(struct s_new_menu_process_switcher_sorted_list *d1,
+    struct s_new_menu_process_switcher_sorted_list *d2)
 {
 
-    //printf ("menu_filesel_alphasort %s %s\n",(*d1)->d_name,(*d2)->d_name );
+    zxvision_window *ventana1=d1->ventana;
+    zxvision_window *ventana2=d2->ventana;
 
-    //compara pid
-    //printf("Comparar %u con %u\n",d1->pid,d2->pid);
-    return  ((*d1)->pid)  - ((*d2)->pid);
+    //Para apps no abiertas, comparamos simplemente su orden
+    //Realmente no deberia pasar, aqui solo ordenaremos iconos de apps abiertas (y que no coincidan como iconos fijos)
+    //pero por si acaso
+    if (ventana1!=NULL && ventana2!=NULL && d1->abierta && d2->abierta) {
+
+        //compara pid
+        return  (ventana1->pid)  - (ventana2->pid);
+    }
+
+    //Aqui no se deberia llegar nunca pero por si acaso
+    else return 0;
+}
+
+void menu_process_switcher_add_fixed_app(char *geometry_name)
+{
+
+    if (menu_process_switcher_iconos_fijos==PROCESS_SWITCHER_MAXIMUM_ICONS) {
+        debug_printf(VERBOSE_DEBUG,"Process switcher: reached maximum icons adding fixed app: %d",PROCESS_SWITCHER_MAXIMUM_ICONS);
+        return;
+    }
+
+    new_menu_process_switcher_sorted_list[menu_process_switcher_iconos_fijos].fijado=1;
+    strcpy(new_menu_process_switcher_sorted_list[menu_process_switcher_iconos_fijos].geometry_name,geometry_name);
+
+    menu_process_switcher_iconos_fijos++;
+}
+
+void menu_process_switcher_remove_fixed_app(char *geometry_name)
+{
+
+    int i;
+
+    //primero localizarla
+    for (i=0;i<menu_process_switcher_iconos_fijos;i++) {
+        if (!strcasecmp(new_menu_process_switcher_sorted_list[i].geometry_name,geometry_name)) {
+
+            //ahora mover todos los de debajo aqui
+            for (;i<menu_process_switcher_iconos_fijos-1;i++) {
+                new_menu_process_switcher_sorted_list[i].fijado=new_menu_process_switcher_sorted_list[i+1].fijado;
+                new_menu_process_switcher_sorted_list[i].ventana=new_menu_process_switcher_sorted_list[i+1].ventana;
+                new_menu_process_switcher_sorted_list[i].abierta=new_menu_process_switcher_sorted_list[i+1].abierta;
+                strcpy(new_menu_process_switcher_sorted_list[i].geometry_name,new_menu_process_switcher_sorted_list[i+1].geometry_name);
+            }
+
+
+            menu_process_switcher_iconos_fijos--;
+            return;
+        }
+    }
+
 }
 
 
-
-void menu_process_switcher_overlay(void)
+void menu_process_switcher_get_open_apps(zxvision_window *w)
 {
+    //hacer aqui (si, en overlay) que las apps fijadas tengan inicialmente ventana=NULL y abierta=0,
+    //para resetear ventanas que se abren y luego se cierran
+    int i;
 
-    menu_speech_set_tecla_pulsada(); //Si no, envia continuamente todo ese texto a speech
+    for (i=0;i<menu_process_switcher_iconos_fijos;i++) {
+        new_menu_process_switcher_sorted_list[i].ventana=NULL;
+        new_menu_process_switcher_sorted_list[i].abierta=0;
+    }
 
-    //si ventana minimizada, no ejecutar todo el codigo de overlay
-    if (menu_process_switcher_window->is_minimized) return;
-
-    zxvision_window *w=menu_process_switcher_window;
-
-    //Print....
-    //Tambien contar si se escribe siempre o se tiene en cuenta contador_segundo...
 
 
     int total_icons=menu_process_switcher_get_total_tasks(w);
     //printf("Total icons: %d\n",total_icons);
 
-    if (total_icons>PROCESS_SWITCHER_MAXIMUM_ICONS) {
-        //Maximum reached. Do nothing
-        //printf("Maximum reached. Do nothing\n");
-        menu_process_switcher_total_icons=0;
-        return;
-    }
 
     menu_process_switcher_total_icons=total_icons;
 
@@ -49801,10 +49994,31 @@ void menu_process_switcher_overlay(void)
 
         funcion_compar=( int (*)(const void *, const void *)  )menu_process_switcher_sort_funct;
 
-        qsort(menu_process_switcher_sorted_list,menu_process_switcher_total_icons,sizeof( zxvision_window *), funcion_compar);
+        qsort(&new_menu_process_switcher_sorted_list[menu_process_switcher_iconos_fijos],
+            menu_process_switcher_total_icons-menu_process_switcher_iconos_fijos,
+            sizeof(struct s_new_menu_process_switcher_sorted_list), funcion_compar);
 
         //printf("After sort\n");
     }
+}
+
+
+void menu_process_switcher_overlay(void)
+{
+
+    menu_speech_set_tecla_pulsada(); //Si no, envia continuamente todo ese texto a speech
+
+    //si ventana minimizada, no ejecutar todo el codigo de overlay
+    if (menu_process_switcher_window->is_minimized) return;
+
+
+
+
+
+    zxvision_window *w=menu_process_switcher_window;
+
+
+    menu_process_switcher_get_open_apps(w);
 
 
 
@@ -49820,26 +50034,32 @@ void menu_process_switcher_overlay(void)
     }
 
     int i;
+
     for (i=0;i<menu_process_switcher_total_icons;i++) {
 
         zxvision_window *pointer_window;
-        pointer_window=menu_process_switcher_get_window_n(i);
+        //pointer_window=menu_process_switcher_get_window_n(i);
+        pointer_window=new_menu_process_switcher_sorted_list[i].ventana;
 
-        if (pointer_window!=NULL) {
+        //Asumimos no minimizada para iconos de ventanas no abiertas
+        int minimizada=0;
+        int si_tarea_actual=0;
+
+        int iniciada=new_menu_process_switcher_sorted_list[i].abierta;
+
+        if (pointer_window!=NULL && iniciada) {
 
             //printf("Pid %u window %s\n",pointer_window->pid,pointer_window->geometry_name);
-
-            int si_tarea_actual=0;
-
             if (pointer_window==zxvision_current_window) si_tarea_actual=1;
 
             //Pero si el menu esta cerrado, no quiero que aparezca ese recuadro de ventana activa
             if (!menu_abierto) si_tarea_actual=0;
 
-            int minimizada=pointer_window->is_minimized;
+            minimizada=pointer_window->is_minimized;
 
-            menu_process_switcher_draw_icon(w,pointer_window->geometry_name,i,seleccionado_indice_icono,si_tarea_actual,minimizada);
         }
+
+        menu_process_switcher_draw_icon(w,new_menu_process_switcher_sorted_list[i].geometry_name,i,seleccionado_indice_icono,si_tarea_actual,minimizada,iniciada);
 
     }
 
@@ -49857,7 +50077,7 @@ void process_switcher_sync_immutable_setting(void)
     zxvision_window *ventana=zxvision_find_window_in_background("processswitcher");
 
     if (ventana!=NULL) {
-        debug_printf(VERBOSE_DEBUG,"Found process switcher window, so syncing immutable setting");
+        debug_printf(VERBOSE_DEBUG,"Found Process Dock window, so syncing immutable setting");
         if (setting_process_switcher_immutable.v) ventana->not_altered_by_massive_changes=1;
         else ventana->not_altered_by_massive_changes=0;
     }
@@ -49870,7 +50090,7 @@ void process_switcher_sync_always_visible_setting(void)
     zxvision_window *ventana=zxvision_find_window_in_background("processswitcher");
 
     if (ventana!=NULL) {
-        debug_printf(VERBOSE_DEBUG,"Found process switcher window, so syncing always visible setting");
+        debug_printf(VERBOSE_DEBUG,"Found Process Dock window, so syncing always visible setting");
         if (setting_process_switcher_always_visible.v) ventana->always_visible=1;
         else ventana->always_visible=0;
     }
@@ -49883,7 +50103,7 @@ void process_switcher_sync_always_left_bottom_setting(void)
     zxvision_window *ventana=zxvision_find_window_in_background("processswitcher");
 
     if (ventana!=NULL) {
-        debug_printf(VERBOSE_DEBUG,"Found process switcher window, so syncing left-bottom setting");
+        debug_printf(VERBOSE_DEBUG,"Found Process Dock window, so syncing left-bottom setting");
         if (setting_process_switcher_force_left_bottom.v) {
             //Abajo a la derecha (fork; antes abajo a la izquierda, donde ahora estan los botones inferiores del ZX Desktop)
             int x=scr_get_menu_width()-ventana->visible_width;
@@ -49910,6 +50130,13 @@ void menu_process_switcher(MENU_ITEM_PARAMETERS)
         return;
     }
 
+
+    //Vamos a poner dos iconos fijos para probar
+    //TODO: esto tendria que venir siempre estatico (por config) y no definirlo siempre aqui al entrar
+    //menu_process_switcher_add_fixed_app("aypiano");
+    //menu_process_switcher_add_fixed_app("visualmem");
+
+
     zxvision_window *ventana;
     ventana=&zxvision_window_process_switcher;
 
@@ -49924,14 +50151,15 @@ void menu_process_switcher(MENU_ITEM_PARAMETERS)
 
         if (!util_find_window_geometry("processswitcher",&xventana,&yventana,&ancho_ventana,&alto_ventana,&is_minimized,&is_maximized,&ancho_antes_minimize,&alto_antes_minimize)) {
             ancho_ventana=43;
-            alto_ventana=6;
+            alto_ventana=7;
 
             xventana=menu_center_x()-ancho_ventana/2;
             yventana=menu_center_y()-alto_ventana/2;
         }
 
 
-        zxvision_new_window_gn_cim(ventana,xventana,yventana,ancho_ventana,alto_ventana,ancho_ventana-1,alto_ventana-2,"Process Switcher",
+        //Antes llamado: Process Switcher
+        zxvision_new_window_gn_cim(ventana,xventana,yventana,ancho_ventana,alto_ventana,ancho_ventana-1,alto_ventana-2,"Process Dock",
             "processswitcher",is_minimized,is_maximized,ancho_antes_minimize,alto_antes_minimize);
 
         ventana->can_be_backgrounded=1;
@@ -49997,7 +50225,7 @@ void menu_process_switcher(MENU_ITEM_PARAMETERS)
         //printf("ancho_deseado_caracteres %d menu_process_switcher_total_icons %d\n",ancho_deseado_caracteres,anterior_menu_process_switcher_total_icons);
 
         if (ventana->total_width<ancho_deseado_caracteres) {
-            debug_printf(VERBOSE_INFO,"Resize process switcher to be %d characters width",ancho_deseado_caracteres);
+            debug_printf(VERBOSE_INFO,"Resize Process Dock to be %d characters width",ancho_deseado_caracteres);
             zxvision_set_total_width(ventana,ancho_deseado_caracteres);
 
             //para que aparezcan las barras de scroll correctas
@@ -51742,6 +51970,7 @@ typedef struct {
     zxvision_window *window;
     extra_apps_forth *forth;
     char geometry_name[MAX_NAME_WINDOW_GEOMETRY];
+    char path[PATH_MAX];
 } menu_extra_app_instance;
 
 static menu_extra_app_instance *menu_extra_apps_instances=NULL;
@@ -51757,6 +51986,29 @@ static menu_extra_app_instance *menu_extra_apps_find(zxvision_window *window)
     }
 
     return NULL;
+}
+
+//Distinguir las ventanas de apps de la ventana informativa, aunque compartan nombre de geometría.
+int menu_extra_apps_is_instance_window(zxvision_window *window)
+{
+    return menu_extra_apps_find(window)!=NULL;
+}
+
+//La configuración recorre las instancias activas en su orden de carga.
+size_t menu_extra_apps_open_count(void)
+{
+    return menu_extra_apps_count;
+}
+
+//No guardar las instancias cuya ventana ya se haya cerrado desde otro menú.
+const char *menu_extra_apps_open_path(size_t index)
+{
+    menu_extra_app_instance *instance;
+
+    if (index>=menu_extra_apps_count) return NULL;
+    instance=&menu_extra_apps_instances[index];
+    if (!instance->forth || !zxvision_if_window_already_exists(instance->window)) return NULL;
+    return instance->path;
 }
 
 //Primitivas de dibujo llamadas desde Forth.
@@ -52009,7 +52261,7 @@ static void menu_extra_apps_geometry_name(const char *app_name,char *name,size_t
 {
     size_t used;
 
-    snprintf(name,size,"extrapps-");
+    snprintf(name,size,"extraapps-");
     used=strlen(name);
 
     while (*app_name && used+1<size) {
@@ -52017,7 +52269,7 @@ static void menu_extra_apps_geometry_name(const char *app_name,char *name,size_t
         name[used++]=isalnum(c) ? (char)tolower(c) : '-';
     }
 
-    if (used==strlen("extrapps-")) name[used++]='a';
+    if (used==strlen("extraapps-")) name[used++]='a';
     name[used]=0;
 }
 
@@ -52119,15 +52371,50 @@ static void menu_extra_apps_ensure_root_window(void)
     zxvision_set_window_overlay(menu_extra_apps_window,menu_extra_apps_overlay);
 }
 
+
+//Poder cargar extra apps al inicio
+#define MAX_EXTRA_APPS_LOAD_ON_STARTUP 50
+
+int total_extra_apps_load_on_startup=0;
+
+
+char extra_apps_load_on_startup_list[MAX_EXTRA_APPS_LOAD_ON_STARTUP][PATH_MAX];
+
+void add_extra_app_to_load(char *ruta)
+{
+
+    if (total_extra_apps_load_on_startup>=MAX_EXTRA_APPS_LOAD_ON_STARTUP) {
+        debug_printf(VERBOSE_ERR,"Maximum extra apps to restore reached (%d)",MAX_EXTRA_APPS_LOAD_ON_STARTUP);
+    }
+
+    else {
+
+        snprintf(extra_apps_load_on_startup_list[total_extra_apps_load_on_startup++],PATH_MAX,"%s",ruta);
+
+    }
+}
+
+void extra_apps_load_all_startup(void)
+{
+    int i;
+
+    for (i=0;i<total_extra_apps_load_on_startup;i++) {
+        menu_extra_apps_load(extra_apps_load_on_startup_list[i],0);
+    }
+}
+
+
 static void menu_extra_apps_run_window(zxvision_window *focus);
 
-//Abre el selector y carga una app en una nueva ventana.
-void menu_extra_apps_load(MENU_ITEM_PARAMETERS)
+
+
+void menu_extra_apps_load(char *path,int attend_window)
 {
-    char path[PATH_MAX]="";
+
+    debug_printf(VERBOSE_INFO,"Loading extra app %s",path);
+
     char title[128];
     char geometry_name[MAX_NAME_WINDOW_GEOMETRY];
-    char *filters[]={"zesaruxapp",NULL};
     int x,y,width,height,is_minimized,is_maximized,old_width,old_height;
     int app_width,app_height,total_width,total_height;
     extra_apps_forth *forth;
@@ -52135,14 +52422,6 @@ void menu_extra_apps_load(MENU_ITEM_PARAMETERS)
     menu_extra_app_instance *resized;
     menu_extra_app_instance *instance;
 
-    menu_espera_no_tecla();
-
-    if (!menu_multitarea) {
-        menu_warn_message("This window needs multitask enabled");
-        return;
-    }
-
-    if (menu_filesel("Select Extra App",filters,path)!=1) return;
 
     menu_extra_apps_prune_closed();
 
@@ -52189,6 +52468,16 @@ void menu_extra_apps_load(MENU_ITEM_PARAMETERS)
     instance=&menu_extra_apps_instances[menu_extra_apps_count];
     instance->window=window;
     instance->forth=NULL;
+    //Conservar la ruta de cada instancia para restaurarla al volver a arrancar.
+    if (si_ruta_absoluta(path)) {
+        snprintf(instance->path,sizeof(instance->path),"%s",path);
+    } else {
+        char current_directory[PATH_MAX];
+        if (getcwd(current_directory,sizeof(current_directory)))
+            snprintf(instance->path,sizeof(instance->path),"%s/%s",current_directory,path);
+        else
+            snprintf(instance->path,sizeof(instance->path),"%s",path);
+    }
     menu_extra_apps_geometry_name(extra_apps_forth_name(forth),geometry_name,sizeof(geometry_name));
     snprintf(instance->geometry_name,sizeof(instance->geometry_name),"%s",geometry_name);
 
@@ -52241,9 +52530,29 @@ void menu_extra_apps_load(MENU_ITEM_PARAMETERS)
     instance->forth=forth;
     window->dirty_user_must_draw_contents=1;
 
-    //Mantener la nueva ventana activa mientras atiende el teclado.
-    menu_extra_apps_run_window(window);
-    return;
+    //Al arrancar, dejar la ventana preparada sin bloquear el bucle principal.
+    //La carga desde el menú sí entra en su bucle de lectura de teclado.
+    if (attend_window) menu_extra_apps_run_window(window);
+
+}
+
+
+void menu_extra_apps_load_fileselector(MENU_ITEM_PARAMETERS)
+{
+    char path[PATH_MAX]="";
+    char *filters[]={"zesaruxapp",NULL};
+
+
+    menu_espera_no_tecla();
+
+    if (!menu_multitarea) {
+        menu_warn_message("This window needs multitask enabled");
+        return;
+    }
+
+    if (menu_filesel("Select Extra App",filters,path)!=1) return;
+
+    menu_extra_apps_load(path,1);
 }
 
 //Atiende el teclado y el cierre de la ventana seleccionada.
@@ -54515,7 +54824,7 @@ void menu_template_menu(MENU_ITEM_PARAMETERS)
         menu_add_item_menu_tiene_submenu(array_menu_common);
 
         menu_add_item_menu_en_es_ca(array_menu_common,MENU_OPCION_NORMAL,menu_interface007,NULL,
-            "Process switcher immutable","Process switcher inmutable","Process switcher inmutable");
+            "Process Dock immutable","Dock de Procesos inmutable","Dock de Processos inmutable");
         menu_add_item_menu_prefijo_format(array_menu_common,"[%c] ",(setting_process_switcher_immutable.v ? 'X' : ' ') );
 
         menu_add_item_menu_en_es_ca(array_menu_common,MENU_OPCION_NORMAL, menu_interface007,NULL,

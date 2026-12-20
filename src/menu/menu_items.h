@@ -25,6 +25,7 @@
 #include "cpu.h"
 #include "sensors.h"
 #include "menu_debug_cpu.h"
+#include "zxvision.h"
 
 
 extern void menu_poke(MENU_ITEM_PARAMETERS);
@@ -55,7 +56,25 @@ extern void menu_osd_adventure_keyboard_next(void);
 extern void menu_display_total_palette(MENU_ITEM_PARAMETERS);
 extern void menu_snapshot_in_ram_browse(MENU_ITEM_PARAMETERS);
 extern void menu_extra_apps(MENU_ITEM_PARAMETERS);
-extern void menu_extra_apps_load(MENU_ITEM_PARAMETERS);
+extern void menu_extra_apps_load(char *path,int attend_window);
+extern void menu_extra_apps_load_fileselector(MENU_ITEM_PARAMETERS);
+extern void add_extra_app_to_load(char *ruta);
+extern void extra_apps_load_all_startup(void);
+extern int menu_extra_apps_is_instance_window(zxvision_window *window);
+extern size_t menu_extra_apps_open_count(void);
+extern const char *menu_extra_apps_open_path(size_t index);
+
+extern void menu_process_switcher_add_fixed_app(char *geometry_name);
+extern int menu_process_switcher_iconos_fijos;
+
+struct s_new_menu_process_switcher_sorted_list {
+    zxvision_window *ventana;
+    int fijado; //Indica que es un icono fijo por configuración
+    int abierta;
+    char geometry_name[MAX_NAME_WINDOW_GEOMETRY];
+};
+
+extern struct s_new_menu_process_switcher_sorted_list new_menu_process_switcher_sorted_list[];
 
 extern int menu_sound_wave_llena;
 

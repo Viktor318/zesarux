@@ -6178,6 +6178,12 @@ int util_write_configfile(void)
 
     if (setting_process_switcher_only_one_row.v==0)       ADD_STRING_CONFIG,"--process-switcher-no-one-row");
 
+
+    for (i=0;i<menu_process_switcher_iconos_fijos;i++) {
+        ADD_STRING_CONFIG,"--process-switcher-pin-window %s",new_menu_process_switcher_sorted_list[i].geometry_name);
+    }
+
+
     if (setting_emulated_display_win_zoom_fit.v)               ADD_STRING_CONFIG,"--emulated-display-win-fit-image");
 
     if (setting_emulated_display_win_zoom_fit_keep_proportion.v==0)    ADD_STRING_CONFIG,"--emulated-display-win-no-proportion");
@@ -6486,14 +6492,34 @@ int util_write_configfile(void)
 
             while (ventana!=NULL) {
 
-                    if (ventana->geometry_name[0]!=0 && ventana->can_be_backgrounded) {
-                            ADD_STRING_CONFIG,"--restorewindow \"%s\"",ventana->geometry_name);
+                    int es_extra_app=0;
+
+
+                    if (!strcmp(ventana->geometry_name,"extraapps")) {
+                        //Aqui puede ser la de info o cualquier extra app. vamos a distinguirlas
+                        //Nota: usar menu_extra_apps_is_instance_window ya permitiria distinguir cualquier ventana si es extra
+                        //app sin tener que mirar geometry_name, pero prefiero llamar a menu_extra_apps_is_instance_window cuando
+                        //es o bien la de info o una extra app, no hace falta sobrecargar esta parte del codigo con llamadas innecesarias
+                        if (menu_extra_apps_is_instance_window(ventana)) {
+                            es_extra_app=1;
+                        }
                     }
 
+                    //No hacer restore window cuando es extra app, esas se definiran en config mas abajo con --extra-app-load
+                    if (ventana->geometry_name[0]!=0 && ventana->can_be_backgrounded && !es_extra_app) {
+                            ADD_STRING_CONFIG,"--restorewindow \"%s\"",ventana->geometry_name);
+                    }
 
                     ventana=ventana->next_window;
 
             }
+        }
+
+
+        //Guardar una ruta por cada app abierta; la ventana informativa usa la restauración normal.
+        for (size_t extra_app_index=0;extra_app_index<menu_extra_apps_open_count();extra_app_index++) {
+            const char *ruta_extra_app=menu_extra_apps_open_path(extra_app_index);
+            if (ruta_extra_app) ADD_STRING_CONFIG,"--extra-app-load \"%s\"",ruta_extra_app);
         }
 
     }
@@ -18813,8 +18839,8 @@ int util_load_file_bytes(z80_byte *taperead,char *filename,int total_leer)
     return leidos;
 }
 
-
-void util_copy_file(char *source_file, char *destination_file)
+//Retorna no 0 si error copiando
+int util_copy_file(char *source_file, char *destination_file)
 {
 
     long long int tamanyo_origen=get_file_size(source_file);
@@ -18827,12 +18853,12 @@ void util_copy_file(char *source_file, char *destination_file)
 
     int in_fatfs_source;
 
-    //printf("copiar %s a %s. tamanyo=%ld\n",source_file,destination_file,tamanyo_origen);
+    //printf("copiar %s a %s. tamanyo=%lld\n",source_file,destination_file,tamanyo_origen);
 
 
     if (zvfs_fopen_read(source_file,&in_fatfs_source,&ptr_source_file,&fil_source)<0) {
         debug_printf (VERBOSE_ERR,"Can not open %s",source_file);
-        return;
+        return 1;
     }
 
 
@@ -18850,25 +18876,37 @@ void util_copy_file(char *source_file, char *destination_file)
 
     if (zvfs_fopen_write(destination_file,&in_fatfs_destination,&ptr_destination_file,&fil_destination)<0) {
         debug_printf (VERBOSE_ERR,"Can not open %s",destination_file);
-        return;
+        return 1;
     }
 
 
 
         z80_byte byte_buffer;
 
+        int error_escribiendo=0;
+        int error_leyendo=0;
+        long long int total_leidos=0;
+
         //Leer byte a byte... Si, es poco eficiente
-        while (tamanyo_origen) {
+        while (tamanyo_origen && !error_escribiendo && !error_leyendo) {
 
-            zvfs_fread(in_fatfs_source,&byte_buffer,1,ptr_source_file,&fil_source);
+            int leidos=zvfs_fread(in_fatfs_source,&byte_buffer,1,ptr_source_file,&fil_source);
 
-            //fread(&byte_buffer,1,1,ptr_source_file);
+            if (!leidos) {
+                debug_printf(VERBOSE_ERR,"util_copy_file: Error reading from file [%s] on offset: %lld",source_file,total_leidos);
+                error_leyendo=1;
+            }
 
 
-            zvfs_fwrite(in_fatfs_destination,&byte_buffer,1,ptr_destination_file,&fil_destination);
+            int escritos=zvfs_fwrite(in_fatfs_destination,&byte_buffer,1,ptr_destination_file,&fil_destination);
 
-            //fwrite(&byte_buffer,1,1,ptr_destination_file);
-            //if ((tamanyo_origen % 1024)==0) printf("bytes restantes por copiar: %ld\n",tamanyo_origen);
+            if (!escritos) {
+                debug_printf(VERBOSE_ERR,"util_copy_file: Error writing to file [%s] on offset: %lld",destination_file,total_leidos);
+                error_escribiendo=1;
+            }
+
+            total_leidos++;
+
 
             tamanyo_origen--;
     }
@@ -18876,7 +18914,9 @@ void util_copy_file(char *source_file, char *destination_file)
     zvfs_fclose(in_fatfs_source,ptr_source_file,&fil_source);
     zvfs_fclose(in_fatfs_destination,ptr_destination_file,&fil_destination);
 
+    if (error_escribiendo || error_leyendo) return 1;
 
+    else return 0;
 
 
 }

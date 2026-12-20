@@ -32,7 +32,6 @@ Gépleírás ablak minden emulált géphez
 
 * Fejlesztések:
 
-A Spectrum Next SD-kártyája (tbblue.mmc) frissítve a legújabb disztribúcióra
 Továbbfejlesztett Sinclair QL emuláció:
 - Qsound emuláció
 - Javított Intel 8049 hang
@@ -54,13 +53,22 @@ Továbbfejlesztett Sinclair QL emuláció:
 - A QL belső valós idejű órája a ZSF pillanatképekbe is mentődik
 - Szöveges módú videómeghajtók támogatása (stdout, simpletext)
 
+Továbbfejlesztett Spectrum Next emuláció:
+- Radastan képmód (128x96, 16 szín)
+- A Spectrum Next SD-kártyája (tbblue.mmc) frissítve a legújabb disztribúcióra
+- Javítva a NextZXOS 2.09 indítása Spectrum Nexten
+- Javítva a Next hardveres IM 2 ULA-megszakításának vektora
+- Javítva a Next Layer 2 vágóablakának jobb széle 320x256 és 640x256 módban
+
 Továbbfejlesztett ZX Vision:
 - Új Óra ablak
 - Új Számológép ablak
 - Javított menüszerkezet, megfogalmazás és egységesség a teljes felhasználói felületen
 - Javított ablakmozgatás egérrel
 - Funkcióbillentyűk kezelése, amíg a felső menü nyitva van
-- A Folyamatváltó alapértelmezés szerint egy sorban mutatja a folyamatokat
+- A Folyamatváltó új neve Programdokk (Process Dock)
+- Ablakok kitűzhetők a Programdokkra
+- A Programdokk alapértelmezés szerint egy sorban mutatja a folyamatokat
 - Az ablakkeret a háttérablakokon is megjelenik
 - Bekapcsolt felső menü esetén a főmenüknek nincs ablakcímük
 - Menük elrejthetők a felső menüből
@@ -87,6 +95,7 @@ ZX Vision javítások:
 - Javítva a kis méretű ablakok visszaállítása indításkor, ha a "Kis méretű ablakok elrejtése" beállítás be van kapcsolva
 - Javítva: korábbi menüre kattintáskor a menü véletlenszerűen bezárult
 - Javítva az egérkattintás a fájlválasztóban, amikor a kurzor a Név mezőn áll
+- Hibaüzenet, ha a Fájlkezelő eszközökben nem sikerül a másolás
 
 ZX Evo TSConf javítások:
 - SD/MMC kártya (SD Z-Controller) emuláció
@@ -112,7 +121,6 @@ Javítva a no-MREQ contention (várakoztatás) Spectrum +2A-n és +3-on
 Javítva a CPC megjelenítése keret nélkül
 Javítva a gépváltás teljes képernyős módban Cocoa (macOS) alatt
 Javítva a Spectrum online böngésző lekérdezései
-Javítva a NextZXOS 2.09 indítása Spectrum Nexten
 Javítva a Spectrum multicolor effektek (Nirvana stb.). Köszönet: noentiendo
 Javítva a Keresés menü kikapcsolása
 Javítva a BMP mentés 4-gyel nem osztható szélességeknél, javítva a fejléc

@@ -2053,10 +2053,11 @@ printf("\n"
         "--invert-menu-mouse-scroll               Inverts mouse scroll movement\n"
         "--right-mouse-esc                        Right button mouse simulates ESC key and not secondary actions\n"
         "--zxvision-use-speccy-keys               On menu interaction, use keys 5678 as cursors, caps shift+space for ESC, caps shift+ctrl for TAB, caps shift+ctrl+m for Open Menu (F5)\n"
-        "--process-switcher-immutable             Massive actions on menu Windows, like minimize all, cascade, etc, don't affect the Process switcher window\n"
-        "--process-switcher-always-visible        Process switcher is always visible (on top of all windows)\n"
-        "--process-switcher-no-left-bottom        Do not force process switcher to be located at right-bottom part of the display (the name is kept from when it was left-bottom)\n"
-        "--process-switcher-no-one-row            Do not limit process switcher to only one row of icons\n"
+        "--process-switcher-immutable             Massive actions on menu Windows, like minimize all, cascade, etc, don't affect the Process Dock window\n"
+        "--process-switcher-always-visible        Process Dock is always visible (on top of all windows)\n"
+        "--process-switcher-no-left-bottom        Do not force Process Dock to be located at right-bottom part of the display (the name is kept from when it was left-bottom)\n"
+        "--process-switcher-no-one-row            Do not limit Process Dock to only one row of icons\n"
+        "--process-switcher-pin-window s          Pin window s to Process Dock\n"
         "--emulated-display-win-fit-image         Scale the emulated display (when windowed mode) to fill its window\n"
         "--emulated-display-win-no-proportion     Do not keep proportions on the emulated display (when windowed mode) when fit image to window\n"
         "--emulated-display-win-autoresize        Autoresize the emulated display when changing machine\n"
@@ -2170,6 +2171,8 @@ printf (
         "--history-item-add-sprites-ptr s         Add string as history for sprites change pointer\n"
         "--history-item-add-poke-ptr s            Add string as history for poke pointer\n"
         "--history-item-add-poke-value s          Add string as history for poke value\n"
+
+        "--extra-app-load p                       Load extra app indicating path p on startup\n"
 
         "\n"
         "\n"
@@ -6695,6 +6698,11 @@ int parse_cmdline_options(int desde_commandline)
                 setting_process_switcher_force_left_bottom.v=0;
             }
 
+            else if (!strcmp(argv[puntero_parametro],"--process-switcher-pin-window")) {
+                siguiente_parametro_argumento();
+                menu_process_switcher_add_fixed_app(argv[puntero_parametro]);
+            }
+
             else if (!strcmp(argv[puntero_parametro],"--emulated-display-win-fit-image")) {
                 setting_emulated_display_win_zoom_fit.v=1;
             }
@@ -8542,6 +8550,11 @@ int parse_cmdline_options(int desde_commandline)
                 util_scanf_history_insert(menu_debug_poke_value_historial,argv[puntero_parametro]);
             }
 
+            else if (!strcmp(argv[puntero_parametro],"--extra-app-load")) {
+                siguiente_parametro_argumento();
+                add_extra_app_to_load(argv[puntero_parametro]);
+            }
+
 
             else if (!strcmp(argv[puntero_parametro],"--preferred-timer")) {
                 siguiente_parametro_argumento();
@@ -9443,6 +9456,8 @@ Also, you should keep the following copyright message, beginning with "Begin Cop
     //Fork: ya restauradas las ventanas; si despues se cierra la de la pantalla emulada, los iconos ya no pueden
     //quedarse donde esta la pantalla emulada
     se_abre_emulated_display=0;
+
+    extra_apps_load_all_startup();
 
     //Inicio bucle principal
     reg_pc=0;
