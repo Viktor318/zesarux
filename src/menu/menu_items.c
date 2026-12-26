@@ -15798,14 +15798,14 @@ char *menu_stereo_positions[]={
 
 void menu_ay_mixer(MENU_ITEM_PARAMETERS)
 {
-menu_item *array_menu_ay_mixer;
+    menu_item *array_menu_ay_mixer;
     menu_item item_seleccionado;
     int retorno_menu;
 
     char buffer_filtro[33];
 
 
-        do {
+    do {
 
 
         menu_add_item_menu_inicial_format(&array_menu_ay_mixer,MENU_OPCION_NORMAL,menu_audio_envelopes,menu_cond_ay_chip,"[%c] AY ~~Envelopes", (ay_envelopes_enabled.v==1 ? 'X' : ' '));
@@ -15813,10 +15813,14 @@ menu_item *array_menu_ay_mixer;
         menu_add_item_menu_tooltip(array_menu_ay_mixer,"Enable or disable volume envelopes for the AY Chip");
         menu_add_item_menu_ayuda(array_menu_ay_mixer,"Enable or disable volume envelopes for the AY Chip");
 
-        menu_add_item_menu_format(array_menu_ay_mixer,MENU_OPCION_NORMAL,menu_audio_speech,menu_cond_ay_chip,"[%c] AY ~~Speech", (ay_speech_enabled.v==1 ? 'X' : ' '));
+
+        menu_add_item_menu_en_es_ca(array_menu_ay_mixer,MENU_OPCION_NORMAL,menu_audio_speech,menu_cond_ay_chip,
+            "AY ~~Sampled Sounds", "AY Sonidos ~~Sampleados", "AY Sons ~~Samplejats");
+        menu_add_item_menu_prefijo_format(array_menu_ay_mixer,"[%c] ", (ay_speech_enabled.v ? 'X' : ' '));
         menu_add_item_menu_shortcut(array_menu_ay_mixer,'s');
-        menu_add_item_menu_tooltip(array_menu_ay_mixer,"Enable or disable AY Speech effects");
-        menu_add_item_menu_ayuda(array_menu_ay_mixer,"These effects are used, for example, in Chase H.Q.");
+        menu_add_item_menu_tooltip(array_menu_ay_mixer,"Allow AY channels with tone and noise disabled to produce sound through volume changes");
+        menu_add_item_menu_ayuda(array_menu_ay_mixer,"Allow AY channels with tone and noise disabled to produce sound through volume changes "
+            "(for example, sampled speech in Chase H.Q.).");
 
 
         menu_add_item_menu_format(array_menu_ay_mixer,MENU_OPCION_NORMAL,menu_audio_aymid_rs232,menu_cond_ay_chip,"[%c] AY ~~MIDI registers", (aymidi_rs232_enabled.v==1 ? 'X' : ' '));
@@ -15828,41 +15832,39 @@ menu_item *array_menu_ay_mixer;
 
         //El modo estereo esta ahora en el mezclador del AY (menu_ay_channel_mixer)
 
-            int chip;
+        int chip;
 
-            for (chip=0;chip<audio_get_total_chips();chip++) {
-                int canal;
-                menu_add_item_menu_format(array_menu_ay_mixer,MENU_OPCION_SEPARADOR,NULL,NULL,"---Chip %d---",chip+1);
+        for (chip=0;chip<audio_get_total_chips();chip++) {
+            int canal;
+            menu_add_item_menu_format(array_menu_ay_mixer,MENU_OPCION_SEPARADOR,NULL,NULL,"---Chip %d---",chip+1);
 
-                for (canal=0;canal<3;canal++) {
-                    menu_ay_mixer_retorna_filtro(chip,canal,buffer_filtro);
-                    menu_add_item_menu_format(array_menu_ay_mixer,MENU_OPCION_NORMAL,menu_ay_mixer_cambia_filtro,NULL,"[%s] Channel %c",buffer_filtro,'A'+canal);
+            for (canal=0;canal<3;canal++) {
+                menu_ay_mixer_retorna_filtro(chip,canal,buffer_filtro);
+                menu_add_item_menu_format(array_menu_ay_mixer,MENU_OPCION_NORMAL,menu_ay_mixer_cambia_filtro,NULL,"[%s] Channel %c",buffer_filtro,'A'+canal);
 
-                    menu_add_item_menu_valor_opcion(array_menu_ay_mixer,chip*3+canal);
+                menu_add_item_menu_valor_opcion(array_menu_ay_mixer,chip*3+canal);
 
-                }
             }
+        }
 
 
 
 
-                menu_add_item_menu_separator(array_menu_ay_mixer);
+        menu_add_item_menu_separator(array_menu_ay_mixer);
 
-
-                //menu_add_item_menu(array_menu_ay_mixer,"ESC Back",MENU_OPCION_NORMAL|MENU_OPCION_ESC,NULL,NULL);
         menu_add_ESC_item(array_menu_ay_mixer);
 
-                retorno_menu=menu_dibuja_menu_no_title_lang(&ay_mixer_opcion_seleccionada,&item_seleccionado,array_menu_ay_mixer,"AY chip" );
+        retorno_menu=menu_dibuja_menu_no_title_lang(&ay_mixer_opcion_seleccionada,&item_seleccionado,array_menu_ay_mixer,"AY chip" );
 
 
 
         if ((item_seleccionado.tipo_opcion&MENU_OPCION_ESC)==0 && retorno_menu>=0) {
-                    //llamamos por valor de funcion
-                    if (item_seleccionado.menu_funcion!=NULL) {
-                            //printf ("actuamos por funcion\n");
-                            item_seleccionado.menu_funcion(item_seleccionado.valor_opcion);
+            //llamamos por valor de funcion
+            if (item_seleccionado.menu_funcion!=NULL) {
+                    //printf ("actuamos por funcion\n");
+                    item_seleccionado.menu_funcion(item_seleccionado.valor_opcion);
 
-                    }
+            }
         }
 
     } while ( (item_seleccionado.tipo_opcion&MENU_OPCION_ESC)==0 && retorno_menu!=MENU_RETORNO_ESC && !salir_todos_menus);
@@ -21116,6 +21118,8 @@ void menu_video_output_alloc_putpixel_cache(int ancho,int alto)
 //Ultima maquina para ajustar tamaño si conviene
 int menu_video_output_last_machine=-1;
 
+int menu_video_output_last_machine_60hz=0;
+
 int menu_video_output_forzar_redibujado_frames=0;
 
 void ventana_video_output_sync_coords_variables(void);
@@ -21141,16 +21145,17 @@ void menu_video_output_overlay(void)
 
         int renderizar_fondo=0;
 
-        //Autoredimensionar al cambiar de maquina (upstream). Fork: al tamano elegido para la ventana
+        //Autoredimensionar al cambiar de maquina o de 50 Hz/60 Hz (upstream). Fork: al tamano elegido para la ventana
         //(screen_emulated_display_scale), como al cambiarlo con los botones de zoom
         if (menu_video_output_last_machine!=-1 && setting_emulated_display_win_autoresize.v &&
-            menu_video_output_last_machine!=current_machine_type) {
+            (menu_video_output_last_machine!=current_machine_type || menu_video_output_last_machine_60hz!=machine_60hz.v)) {
             menu_video_output_ajusta_ventana();
             //al cambiar de tamano, forzar redibujado tambien en el siguiente frame (upstream)
             menu_video_output_forzar_redibujado_frames=2;
         }
 
         menu_video_output_last_machine=current_machine_type;
+        menu_video_output_last_machine_60hz=machine_60hz.v;
 
         //Fork: posicion actual de la ventana para la pistola de luz (tambien tras moverla o desplazarla)
         ventana_video_output_sync_coords_variables();
@@ -21331,11 +21336,6 @@ void menu_video_output(MENU_ITEM_PARAMETERS)
 
     ventana_video_output_activa=1;
 
-    /*
-    if (rainbow_enabled.v==0) {
-        enable_rainbow();
-    }
-    */
 
 
     do {
@@ -33298,6 +33298,8 @@ void menu_machine_selection_common_items(menu_item *m,int *opcion_seleccionada)
             }
         }
 
+        //printf("menu_custom_rom_changed: %d\n",menu_custom_rom_changed);
+
         if (menu_custom_rom_changed) {
             menu_add_item_menu_en_es_ca(m,MENU_OPCION_NORMAL,menu_custom_machine_reset,NULL,
             " Reset machine"," Reset máquina"," Reset màquina");
@@ -33724,7 +33726,7 @@ void menu_machine_selection(MENU_ITEM_PARAMETERS)
         return;
     }
 
-    menu_custom_rom_changed=0;
+
     do {
         menu_machine_selection_cambio_tipo_lista=0;
 
@@ -36597,6 +36599,15 @@ void menu_audio(MENU_ITEM_PARAMETERS)
         menu_add_item_menu_se_cerrara(array_menu_audio);
         menu_add_item_menu_genera_ventana(array_menu_audio);
 
+        menu_add_item_menu_format(array_menu_audio,MENU_OPCION_NORMAL,menu_audio_new_ayplayer,NULL,"AY ~~Player");
+        menu_add_item_menu_tooltip(array_menu_audio,"Opens the .ay file player menu");
+        menu_add_item_menu_ayuda(array_menu_audio,"Opens the .ay file player menu");
+        menu_add_item_menu_shortcut(array_menu_audio,'p');
+        menu_add_item_menu_se_cerrara(array_menu_audio);
+        menu_add_item_menu_genera_ventana(array_menu_audio);
+
+        menu_add_item_menu_separator(array_menu_audio);
+
         if (MACHINE_IS_SPECTRUM && gs_enabled.v) {
             menu_add_item_menu_en_es_ca(array_menu_audio,MENU_OPCION_NORMAL,menu_audio_general_sound,NULL,
                 "General Sound Info","General Sound Info","General Sound Info");
@@ -36632,17 +36643,6 @@ void menu_audio(MENU_ITEM_PARAMETERS)
         menu_add_item_menu_shortcut(array_menu_audio,'w');
         menu_add_item_menu_se_cerrara(array_menu_audio);
         menu_add_item_menu_genera_ventana(array_menu_audio);
-
-
-        menu_add_item_menu_format(array_menu_audio,MENU_OPCION_NORMAL,menu_audio_new_ayplayer,NULL,"AY ~~Player");
-        menu_add_item_menu_tooltip(array_menu_audio,"Opens the .ay file player menu");
-        menu_add_item_menu_ayuda(array_menu_audio,"Opens the .ay file player menu");
-        menu_add_item_menu_shortcut(array_menu_audio,'p');
-        menu_add_item_menu_se_cerrara(array_menu_audio);
-        menu_add_item_menu_genera_ventana(array_menu_audio);
-
-
-
 
 
 
@@ -52328,7 +52328,7 @@ static void menu_extra_apps_overlay(void)
             zxvision_draw_window_contents(window);
 
             if (window->dirty_user_must_draw_contents) {
-                printf("Dirty extra app %ld %d\n",i,contador_segundo);
+                debug_printf(VERBOSE_DEBUG,"Dirty extra app %ld (second counter=%d). Redrawing",i,contador_segundo);
                 menu_extra_apps_call(instance,"ON-PIXEL-REDRAW",0);
                 if (instance->forth!=NULL) window->dirty_user_must_draw_contents=0;
             }
@@ -52364,7 +52364,7 @@ static void menu_extra_apps_ensure_root_window(void)
         }
 
         zxvision_new_window_gn_cim(menu_extra_apps_window,x,y,width,height,width-1,height-2,
-            "Extra Apps","extraapps",is_minimized,is_maximized,old_width,old_height);
+            "Extra Apps Info","extraapps",is_minimized,is_maximized,old_width,old_height);
         menu_extra_apps_window->can_be_backgrounded=1;
     }
 
@@ -52432,6 +52432,18 @@ void menu_extra_apps_load(char *path,int attend_window)
         else
             menu_error_message("Could not load extra app file");
         return;
+    }
+
+    //El nombre interno identifica la app aunque se haya renombrado el archivo.
+    //Comprobarlo antes de ejecutarla evita abrir otra ventana o iniciar sus efectos.
+    for (size_t i=0;i<menu_extra_apps_count;i++) {
+        if (menu_extra_apps_instances[i].forth) {
+            if (!strcmp(extra_apps_forth_name(menu_extra_apps_instances[i].forth),extra_apps_forth_name(forth))) {
+                debug_printf(VERBOSE_ERR,"Extra app already loaded: %s",extra_apps_forth_name(forth));
+                extra_apps_forth_free(forth);
+                return;
+            }
+        }
     }
 
     //Conectar la reproducción y el estado del generador de audio del menú.

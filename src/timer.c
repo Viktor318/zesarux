@@ -1151,6 +1151,8 @@ void timer_check_interrupt(void)
 
         }
 
+        zxvision_timer_render_emulated_display_on_zxdesktop();
+
         if (timer_osd_keyboard_menu) {
             timer_osd_keyboard_menu--;
         }

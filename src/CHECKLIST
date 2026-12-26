@@ -136,6 +136,8 @@ Drivers audio:
 -probar particularidades Inves: no contended memory. Puerto ficticio para hacer visible RAM baja, requiere hardware debug ports , se puede probar con inves-switch-lowram.tap. Ver RAM baja con view hexdump. Probar con musica Lemmings. Probar investest.tap, que testea entre otras cosas: 64 kb ram, OUT ula AND RAM (border color, snow in border, no sound),  colour ula delay, interrupt starts at video display (not at the top of the border), interrupt escribe en direccion I*256+R valor 255
 -probar hotswap maquina
 -probar tipo listado maquinas: Name, Family, Manufacturer
+-probar máquinas a 60 Hz
+-probar ver maquina emulada en modo ventana
 -probar custom rom desde menu y desde linea de comandos. probar todas roms
 -probar realvideo spectrum
 -probar realvideo zx80/81
@@ -149,7 +151,7 @@ Drivers audio:
 -probar turbosound, 3 chips ay
 -probar specdrum, covox
 -probar general sound
--probar opcion ay speech on/off con chase hq por ejemplo
+-probar opcion ay sampled sounds on/off con chase hq por ejemplo
 -probar abc/acb/bac stereo con demos y tests/stereotest.sh
 -probar view ay piano con extras/media/spectrum/tests/testpiano.tap  y demos turbosound
 -probar menu ay piano, beeper piano. nota: beeper piano con notas largas, como la musica del Zorro
@@ -366,7 +368,7 @@ nota: cacalib, curses  en consola texto (no X) el mouse solo notifica al pulsar 
 -Probar Master System. Juego Terminator, que tiene 8KB de RAM en el cartucho
 
 -Pruebas interfaz menu:
-* habilitar zx desktop. probar botones, iconos
+* habilitar DAVID desktop. probar botones, iconos. Probar SCR en fondo, previews de fileselector, render emulated display en DAVID desktop
 * zx vision: mover ventana, maximizar, restaurar, minimizar, enviar a background, shift+derecha
 * probar top menu
 * sonidos en menu al moverse cursor, etc
@@ -381,6 +383,8 @@ nota: cacalib, curses  en consola texto (no X) el mouse solo notifica al pulsar 
 -probar generando archivo binario y probar a ejecutar, e instalar. 
 -probar generando archivo source y probar a compilar e instalar cambiando prefix
 -probar versiones finales: binario->bajar y ejecutar, instalar. source->bajar, compilar y ejecutar, instalar.
+
+-probar extra apps
 
 pruebas Z88:
 -cambio ram interna

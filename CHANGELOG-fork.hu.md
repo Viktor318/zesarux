@@ -252,6 +252,14 @@ fejlesztői változata; a v13.1-B1-hu.1 a 13.1 Beta 1-re épül). A ZEsarUX saj�
 
 ### Upstream
 
+- Beolvasztva az upstream 2026-12-27-i állapota (33 commit): az emulált kép
+  az asztal hátterén is megjeleníthető (`--daviddesktop-render-emulated-display`,
+  csak Spectrum, alapból kikapcsolva; nagy ablaknál nagyon lassú); az emulált
+  képernyő ablaka 50/60 Hz-es váltáskor is átméretezi magát; átrendezett
+  asztalméret-beállítások; az AY lejátszó a Hang menü elejére került; az „AY
+  beszéd” új neve „AY hangminták”; az Extra alkalmazásoknak saját ikonja van,
+  és ugyanaz nem tölthető be kétszer; a memóriazóna váltása nem zárja be a
+  többi menüt. Az AY sztereó beállítása továbbra is az AY-keverőben van.
 - Beolvasztva az upstream 2026-12-19-i állapota (38 commit): **az
   Ablakváltó új neve Programdokk** (Process Dock), és programok tűzhetők ki
   rá (jobb kattintás: *Kitűzés a Programdokkra*; `--process-switcher-pin-window`):

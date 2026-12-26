@@ -249,6 +249,15 @@ upstream `main` branch; v13.1-B1-hu.1 is based on 13.1 Beta 1). The changes of Z
 
 ### Upstream
 
+- Merged the upstream state of 2026-12-27 (33 commits): the emulated display
+  can also be rendered on the desktop background
+  (`--daviddesktop-render-emulated-display`, Spectrum only, off by default;
+  very slow with a large window); the emulated display window also resizes on
+  50/60 Hz changes; reordered desktop size settings; the AY player moved to
+  the top of the Audio menu; "AY Speech" is now "AY Sampled Sounds"; Extra
+  Apps have their own icon and the same app cannot be loaded twice; changing
+  the memory zone no longer closes the other menus. The AY stereo setting
+  stays in the AY mixer.
 - Merged the upstream state of 2026-12-19 (38 commits): **the process
   switcher is now the Process Dock** (in Hungarian: *Programdokk*), and apps
   can be pinned to it (right click: *Pin to Process Dock*;

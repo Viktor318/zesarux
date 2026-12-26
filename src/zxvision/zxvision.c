@@ -7419,6 +7419,11 @@ z80_byte *zxdesktop_cache_scrfile=NULL;
 z80_byte *zxdesktop_cache_scrfile_invertflash=NULL;
 
 
+//Render pantalla emulada en DAVID Desktop
+z80_bit zxdesktop_render_emulated_display={0};
+
+char emulated_display_last_preview_scr_filename[PATH_MAX]="";
+
 //cargar archivo scr en pantalla si es que esta habilitado el scrfile en fondo
 void zxdesktop_draw_scrfile_load(void)
 {
@@ -7440,6 +7445,12 @@ void zxdesktop_draw_scrfile_load(void)
             }
         }
     }
+
+    if (zxdesktop_render_emulated_display.v && emulated_display_last_preview_scr_filename[0]) {
+        nombre_scr=emulated_display_last_preview_scr_filename;
+        load_scr_from_preview=1;
+    }
+
 
     if (!zxdesktop_draw_scrfile_enabled && !load_scr_from_preview) return;
 
@@ -7556,6 +7567,34 @@ void zxdesktop_draw_scrfile_load(void)
 
 }
 
+
+void zxvision_timer_render_emulated_display_on_zxdesktop(void)
+{
+    if (zxdesktop_render_emulated_display.v && MACHINE_IS_SPECTRUM) {
+        //printf("load preview on background\n");
+
+
+        //Ver si ventana filesel activa y si está, que no se muestre preview de render emulated display
+        if (menu_filesel_show_previews_on_zxdesktop.v) {
+            if (zxvision_find_window_in_background("filesel")) {
+                //printf("no hacer preview de render emulated display\n");
+                emulated_display_last_preview_scr_filename[0]=0;
+                return;
+            }
+        }
+
+        char archivo_info_pantalla[PATH_MAX];
+        sprintf(archivo_info_pantalla,"%s/preview_emulated.scr",get_tmpdir_base());
+
+        strcpy(emulated_display_last_preview_scr_filename,archivo_info_pantalla);
+
+        //leer pantalla
+        save_screen_scr(emulated_display_last_preview_scr_filename);
+
+        zxdesktop_draw_scrfile_load();
+        menu_draw_ext_desktop();
+    }
+}
 
 
 
@@ -7755,6 +7794,11 @@ void menu_draw_ext_desktop_background(int xstart_zxdesktop)
         else {
             //printf("Draw ext desktop NO hay preview\n");
         }
+    }
+
+    //Si render emulated display en zx desktop
+    if (zxdesktop_render_emulated_display.v && emulated_display_last_preview_scr_filename[0] && MACHINE_IS_SPECTRUM) {
+        filesel_ejecutandose_preview_en_zxdesktop=1;
     }
 
     int centro_icono=menu_get_ext_desktop_icons_size()/2;
@@ -11673,7 +11717,7 @@ zxvision_known_window_names zxvision_known_window_names_array[]={
     {"displaypalettes",     "dis palett",menu_display_total_palette,bitmap_button_ext_desktop_colour_palettes},
     {"emulateddisplay",     "emul disp",   menu_video_output,bitmap_button_ext_desktop_videooutput},
     {"externalaudiosource", "ext audio",    menu_realtape_record_input,bitmap_button_ext_desktop_record_input},
-    {"extraapps",           "extra apps",   menu_extra_apps,bitmap_button_ext_desktop_userdefined},
+    {"extraapps",           "extra apps",   menu_extra_apps,bitmap_button_ext_desktop_extraapps},
     {"audiogensound",       "gen sound",    menu_audio_general_sound,bitmap_button_ext_desktop_geneneralsoundregisters},
     {"helpshowkeyboard",    "helpkeybrd",   menu_help_show_keyboard,bitmap_button_ext_desktop_helpkeyboard},
     {"hexeditor",           "hex editor",   menu_debug_hexdump,bitmap_button_ext_desktop_hexeditor},

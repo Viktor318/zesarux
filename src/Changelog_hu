@@ -81,6 +81,7 @@ Továbbfejlesztett ZX Desktop:
 - Az ikonok ábécérendbe rendezhetők
 - Egy ikon bitképe módosítható
 - Egy nyitott ablak bezárható a hozzá tartozó ZX Desktop ikonra jobb gombbal kattintva
+- Az emulált gép képe a ZX Desktop hátterén is megjeleníthető
 - Ellenőrzés, hogy az elem érvénytelen helyen van-e, amikor visszaállítod a Kukából
 
 Burkolatnézetek a Vizuális floppyhoz (lemez, átlátszó tok, átlátszatlan tok)

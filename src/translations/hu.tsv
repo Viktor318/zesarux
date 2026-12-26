@@ -4656,3 +4656,16 @@ Unmaximize	Teljes méret visszaállítása	option
 Enter dir & press ESC	Lépj be a mappába, majd ESC	window title
 Error copying file	Hiba a fájl másolásakor	error
 Error copying folder	Hiba a mappa másolásakor	error
+AY ~~Sampled Sounds	AY ~~hangminták	item
+Allow AY channels with tone and noise disabled to produce sound through volume changes	A kikapcsolt hangú és zajú AY-csatornák is szólhatnak a hangerő változtatásával	tooltip
+Allow AY channels with tone and noise disabled to produce sound through volume changes (for example, sampled speech in Chase H.Q.).	A kikapcsolt hangú és zajú AY-csatornák is szólhatnak a hangerő változtatásával (például a digitalizált beszéd a Chase H.Q.-ban).	help
+Extra app already loaded: %s	Ez az extra alkalmazás már be van töltve: %s	error
+Info. Size: 	Infó. Méret: 	item
+Increase Width	Szélesség növelése	item
+Increase Height	Magasság növelése	item
+Increase the width of the DAVID Desktop space	Növeli a ZX Desktop terület szélességét	tooltip
+Increase the height of the DAVID Desktop space	Növeli a ZX Desktop terület magasságát	tooltip
+Sets the width of the DAVID Desktop space	Beállítja a ZX Desktop terület szélességét	tooltip
+Sets the height of the DAVID Desktop space	Beállítja a ZX Desktop terület magasságát	tooltip
+Render emulated display	Emulált kép az asztal hátterén	item
+Render emulated display on DAVID Desktop background, only available for ZX Spectrum. Uses lots of CPU!	Az emulált gép képe a ZX Desktop hátterén is megjelenik, csak ZX Spectrumhoz. Nagyon terheli a processzort!	tooltip

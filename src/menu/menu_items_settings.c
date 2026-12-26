@@ -15472,7 +15472,7 @@ void menu_ext_desk_settings_custom_width(MENU_ITEM_PARAMETERS)
 
     int valor=parse_string_to_number(string_width);
 
-    if (valor<0 || valor>9999) {
+    if (valor<0 || valor>ZXDESKTOP_MAX_WIDTH_MENU_LIMIT) {
         debug_printf (VERBOSE_ERR,"Invalid value");
         return;
     }
@@ -15503,7 +15503,7 @@ void menu_ext_desk_settings_custom_height(MENU_ITEM_PARAMETERS)
 
     int valor=parse_string_to_number(string_height);
 
-    if (valor<0 || valor>9999) {
+    if (valor<0 || valor>ZXDESKTOP_MAX_HEIGHT_MENU_LIMIT) {
         debug_printf (VERBOSE_ERR,"Invalid value");
         return;
     }
@@ -16639,39 +16639,45 @@ void menu_ext_desktop_settings(MENU_ITEM_PARAMETERS)
         menu_add_item_menu_prefijo_format(array_menu_ext_desktop_settings,"[%c] ",(screen_ext_desktop_enabled ? 'X' : ' ' ) );
 
         if (screen_ext_desktop_enabled) {
-            menu_add_item_menu_format(array_menu_ext_desktop_settings,MENU_OPCION_NORMAL,menu_ext_desk_settings_width,
-                menu_ext_desktop_cond,"~~Width");
-            menu_add_item_menu_sufijo_format(array_menu_ext_desktop_settings," [%4d]",zxdesktop_width);
+            menu_add_item_menu_en_es_ca(array_menu_ext_desktop_settings,MENU_OPCION_SEPARADOR,NULL,NULL,
+                "Info. Size: ","Info. Tamaño: ","Info. Tamany: ");
+            menu_add_item_menu_sufijo_format(array_menu_ext_desktop_settings," [%4d X %4d]",zxdesktop_width,zxdesktop_height);
             menu_add_item_menu_prefijo_format(array_menu_ext_desktop_settings,"    ");
-            menu_add_item_menu_shortcut(array_menu_ext_desktop_settings,'w');
-            menu_add_item_menu_tooltip(array_menu_ext_desktop_settings,"Tells the width of the DAVID Desktop space");
+            menu_add_item_menu_es_avanzado(array_menu_ext_desktop_settings);
+
+            menu_add_item_menu_en_es_ca(array_menu_ext_desktop_settings,MENU_OPCION_NORMAL,menu_ext_desk_settings_width,menu_ext_desktop_cond,
+                "Increase Width","Incrementar Ancho","Incrementar Ample");
+            menu_add_item_menu_prefijo_format(array_menu_ext_desktop_settings,"    ");
+            menu_add_item_menu_tooltip(array_menu_ext_desktop_settings,"Increase the width of the DAVID Desktop space");
             menu_add_item_menu_ayuda(array_menu_ext_desktop_settings,"Final width is this value in pixels X current horizontal zoom");
             menu_add_item_menu_es_avanzado(array_menu_ext_desktop_settings);
 
-            menu_add_item_menu_format(array_menu_ext_desktop_settings,MENU_OPCION_NORMAL,menu_ext_desk_settings_custom_width,
-                menu_ext_desktop_cond,"Specify Width");
+            menu_add_item_menu_en_es_ca(array_menu_ext_desktop_settings,MENU_OPCION_NORMAL,menu_ext_desk_settings_custom_width,menu_ext_desktop_cond,
+                "Specify Width","Especificar Ancho","Especificar Ample");
             menu_add_item_menu_prefijo_format(array_menu_ext_desktop_settings,"    ");
-            //menu_add_item_menu_shortcut(array_menu_ext_desktop_settings,'c');
+            menu_add_item_menu_tooltip(array_menu_ext_desktop_settings,"Sets the width of the DAVID Desktop space");
+            menu_add_item_menu_ayuda(array_menu_ext_desktop_settings,"Final width is this value in pixels X current horizontal zoom");
             menu_add_item_menu_es_avanzado(array_menu_ext_desktop_settings);
             menu_add_item_menu_genera_ventana(array_menu_ext_desktop_settings);
             menu_add_item_menu_se_cerrara(array_menu_ext_desktop_settings);
 
-            menu_add_item_menu_format(array_menu_ext_desktop_settings,MENU_OPCION_NORMAL,menu_ext_desk_settings_height,
-                menu_ext_desktop_cond,"~~Height");
-            menu_add_item_menu_sufijo_format(array_menu_ext_desktop_settings," [%4d]",zxdesktop_height);
+            menu_add_item_menu_en_es_ca(array_menu_ext_desktop_settings,MENU_OPCION_NORMAL,menu_ext_desk_settings_height,menu_ext_desktop_cond,
+                "Increase Height","Incrementar Altura","Incrementar Alçada");
             menu_add_item_menu_prefijo_format(array_menu_ext_desktop_settings,"    ");
-            menu_add_item_menu_shortcut(array_menu_ext_desktop_settings,'h');
-            menu_add_item_menu_tooltip(array_menu_ext_desktop_settings,"Tells the height of the DAVID Desktop space");
+            menu_add_item_menu_tooltip(array_menu_ext_desktop_settings,"Increase the height of the DAVID Desktop space");
             menu_add_item_menu_ayuda(array_menu_ext_desktop_settings,"Final height is this value in pixels X current vertical zoom");
             menu_add_item_menu_es_avanzado(array_menu_ext_desktop_settings);
 
-            menu_add_item_menu_format(array_menu_ext_desktop_settings,MENU_OPCION_NORMAL,menu_ext_desk_settings_custom_height,
-                menu_ext_desktop_cond,"Specify Height");
+            menu_add_item_menu_en_es_ca(array_menu_ext_desktop_settings,MENU_OPCION_NORMAL,menu_ext_desk_settings_custom_height,menu_ext_desktop_cond,
+                "Specify Height","Especificar Altura","Especificar Alçada");
             menu_add_item_menu_prefijo_format(array_menu_ext_desktop_settings,"    ");
-            //menu_add_item_menu_shortcut(array_menu_ext_desktop_settings,'u');
+            menu_add_item_menu_tooltip(array_menu_ext_desktop_settings,"Sets the height of the DAVID Desktop space");
+            menu_add_item_menu_ayuda(array_menu_ext_desktop_settings,"Final height is this value in pixels X current vertical zoom");
             menu_add_item_menu_es_avanzado(array_menu_ext_desktop_settings);
             menu_add_item_menu_genera_ventana(array_menu_ext_desktop_settings);
             menu_add_item_menu_se_cerrara(array_menu_ext_desktop_settings);
+
+
 
             menu_add_item_menu_separator(array_menu_ext_desktop_settings);
             menu_add_item_menu_es_avanzado(array_menu_ext_desktop_settings);
@@ -16981,6 +16987,17 @@ void menu_ext_desktop_settings(MENU_ITEM_PARAMETERS)
                 menu_add_item_menu_prefijo_format(array_menu_ext_desktop_settings,"    ");
             }
 
+            menu_add_item_menu_en_es_ca(array_menu_ext_desktop_settings,MENU_OPCION_NORMAL,NULL,NULL,
+                "Render emulated display","Renderizar pantalla emulada","Renderitzar pantalla emulada");
+            menu_add_item_menu_prefijo_format(array_menu_ext_desktop_settings,"[%c] ",(zxdesktop_render_emulated_display.v ? 'X' : ' ' ));
+            menu_add_item_menu_tooltip(array_menu_ext_desktop_settings,"Render emulated display on DAVID Desktop background, only available for ZX Spectrum. Uses lots of CPU!");
+            menu_add_item_menu_ayuda(array_menu_ext_desktop_settings,"Render emulated display on DAVID Desktop background, only available for ZX Spectrum. Uses lots of CPU!");
+            menu_add_item_menu_opcion_conmuta(array_menu_ext_desktop_settings,&zxdesktop_render_emulated_display);
+            menu_add_item_menu_es_avanzado(array_menu_ext_desktop_settings);
+
+
+            if (zxdesktop_render_emulated_display.v==0) {
+
 
             char string_back_scr_shown[20];
             menu_tape_settings_trunc_name(zxdesktop_draw_scrfile_name,string_back_scr_shown,20);
@@ -17029,6 +17046,8 @@ void menu_ext_desktop_settings(MENU_ITEM_PARAMETERS)
 
                 }
 
+
+            }
 
             }
 

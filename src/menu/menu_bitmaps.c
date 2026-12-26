@@ -8387,6 +8387,39 @@ char *bitmap_button_ext_desktop_simon[ZESARUX_ASCII_LOGO_ALTO]={
     "         xxxxxxxx         "    //25
 };
 
+
+
+
+char *bitmap_button_ext_desktop_extraapps[EXT_DESKTOP_BUTTONS_ANCHO]={
+   //01234567890123456789012345
+    "                          ",  //0
+    "   xxxxxxxxxxxxxxxxxxxx   ",
+    "  x....................x  ",
+    "  x...bbb..bbbb..bbbb..x  ",
+    "  x..b...b.b...b.b...b.x  ",
+    "  x..bbbbb.bbbb..bbbb..x  ",
+    "  x..b...b.b.....b.....x  ",
+    "  x..b...b.b.....b.....x  ",
+    "  x....................x  ",
+    "   xxxxxxxxxxxxxxxxxxxx   ",
+    "    wxw                   ",  //10
+    "    wxwwwwwww             ",
+    "     wxxxxxxxw            ",
+    "      wwwwwwwxw           ",
+    "            wxw           ",
+    "           wwxww          ",
+    "          wxxxxxw         ",
+    "         wxxxxxxxw        ",
+    "         wxxxxxxxw        ",
+    "         wxxxxxxxw        ",
+    "         wxxxxxxxw        ",  //20
+    "        wxxxxxxxxxw       ",
+    "         wwxw wxww        ",
+    "          wxw wxw         ",
+    "          wxw wxw         ",
+    "          www www         "   //25
+};
+
 /*
 Template
 char *bitmap_button_ext_desktop_xxxxx[EXT_DESKTOP_BUTTONS_ANCHO]={
