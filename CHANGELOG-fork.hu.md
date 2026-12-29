@@ -252,6 +252,10 @@ fejlesztői változata; a v13.1-B1-hu.1 a 13.1 Beta 1-re épül). A ZEsarUX saj�
 
 ### Upstream
 
+- Beolvasztva az upstream 2026-12-29-i állapota (18 commit): a számológép
+  kiemeli az utoljára megnyomott műveletet; a TV-beállítások módosítás közben,
+  azonnal hatnak; jobb véletlen sorrend az AY lejátszóban; a Turbo Vision
+  stílus színei; átfogalmazott figyelmeztetés a Veszélyzónában.
 - Beolvasztva az upstream 2026-12-27-i állapota (35 commit): az emulált kép
   az asztal hátterén is megjeleníthető (`--daviddesktop-render-emulated-display`,
   csak Spectrum, alapból kikapcsolva; nagy ablaknál nagyon lassú); az emulált

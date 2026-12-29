@@ -6,10 +6,10 @@ ZEsarUX 14-RC - Zorro edition. 2026. december 14.
 Új gépek: Scorpion ZS-256, Scorpion ZS-256 Turbo+, Scorpion GMX
 Új gép: Didaktik Gama
 Új gépek: Microdigital TK90X ULA Ferranti (spanyol és portugál)
+60 Hz-es támogatás a következő gépeken: Master System, SG1000, MSX, Colecovision, Spectravideo, Timex Sinclair 2068
 Linux AppImage csomag
 Új konfigurációs fájl beállítás, amellyel Azerty billentyűzeten a számbillentyűk Shift lenyomása nélkül is használhatók
 További joystick-típusok támogatása Macen (Dpad, eltérő tengelyek)
-60 Hz-es támogatás a következő gépeken: Master System, SG1000, MSX, Colecovision, Spectravideo, Timex Sinclair 2068
 Privát üzenetek küldhetők a felhasználóknak a ZENG Online-on
 SCL fájlok okos betöltése
 SCR előnézet minden ZSF pillanatképben
@@ -17,7 +17,6 @@ Bármelyik gép képernyője menthető SCR fájlba (Spectrum képernyőfájl)
 Új eszközikonok: esxdos kezelő, kartusho, iFrom, LEC memória, superupgrade
 Az F-funkcióbillentyűk műveletei (CPU újraindítása, ablak megnyitása, NMI stb.) joystickról is kiválthatók. A "Quicksave", "Rewind" és "FForward" joystick-események megszűntek, ezek mostantól műveletként válthatók ki
 A kimeneti fájl kiválasztható a Külső hangforrás ablakból
-Két új játékszer, "Clive" és "Simon" a Halogatás (Procrastinate) menüben
 A hexadecimális értékek elé $ és 0x előtag is írható
 Az esxdos hívások hibakeresése a hibakereső konzolon
 Hobeta fájlok (.$C stb.) megtekintése és kibontása
@@ -59,10 +58,11 @@ Továbbfejlesztett Spectrum Next emuláció:
 - Javítva a NextZXOS 2.09 indítása Spectrum Nexten
 - Javítva a Next hardveres IM 2 ULA-megszakításának vektora
 - Javítva a Next Layer 2 vágóablakának jobb széle 320x256 és 640x256 módban
+- Javítva az ULA+ paletta dekódolása. Köszönet: Ignacio Monge
 
 Továbbfejlesztett ZX Vision:
-- Új Óra ablak
-- Új Számológép ablak
+- A Halogatás (Procrastinate) menü új neve Extrák
+- Új ablakok az Extrák menüben: Óra, Számológép, Clive és Simon
 - Javított menüszerkezet, megfogalmazás és egységesség a teljes felhasználói felületen
 - Javított ablakmozgatás egérrel
 - Funkcióbillentyűk kezelése, amíg a felső menü nyitva van
@@ -132,7 +132,6 @@ Javítva a ZEsarUX extrák letöltése a Hálózat menüből
 Javítva a joystick gombértékeinek megjelenítése a valódi joystick Joystick adatai ablakában SDL használatakor
 Javítva a hullámforma utolsó sorának kirajzolása a Hullámforma ablakban
 Javítva az extra paraméterekkel újradefiniált felső gomb megnyomása
-Javítva az ULA+ paletta dekódolása TBBlue-n. Köszönet: Ignacio Monge
 Javítva a másolás-beillesztés és a ZRCP send-ascii* parancsai Amstrad CPC-n
 Javítva TS2068-on: az EXROM az F4 porttal kiválasztott mindegyik 8 KB-os részben látszik. Köszönet: nchiker
 Javítva a hangminták túlcsordulása PCW-n

@@ -8388,24 +8388,24 @@ void menu_hardware_lightgun_vertical_threshold(MENU_ITEM_PARAMETERS)
 
 void menu_settings_tv_line_period(MENU_ITEM_PARAMETERS)
 {
-    menu_ventana_scanf_numero_enhanced_default("Max Line Period",&tv_max_line_period,3,+1,10,99,0,DEFAULT_TV_MAX_LINE_PERIOD);
+    menu_ventana_scanf_numero_enhanced_default_dynamic("Max Line Period",&tv_max_line_period,3,+1,10,99,0,DEFAULT_TV_MAX_LINE_PERIOD);
 }
 
 void menu_settings_tv_max_lines(MENU_ITEM_PARAMETERS)
 {
-    menu_ventana_scanf_numero_enhanced_default("Max Lines",&tv_max_lines,4,+1,200,399,0,DEFAULT_TV_MAX_LINES);
+    menu_ventana_scanf_numero_enhanced_default_dynamic("Max Lines",&tv_max_lines,4,+1,200,399,0,DEFAULT_TV_MAX_LINES);
 }
 
 
 void menu_settings_tv_minimum_accepted_vsync(MENU_ITEM_PARAMETERS)
 {
-    menu_ventana_scanf_numero_enhanced_default("Minimum vsync",&tv_minimum_accepted_vsync,4,+1,10,999,0,DEFAULT_TV_MINIMO_DURACION_VSYNC);
+    menu_ventana_scanf_numero_enhanced_default_dynamic("Minimum vsync",&tv_minimum_accepted_vsync,4,+1,10,999,0,DEFAULT_TV_MINIMO_DURACION_VSYNC);
 }
 
 void menu_settings_tv_vsync_minimum_accepted_interval(MENU_ITEM_PARAMETERS)
 {
 
-    menu_ventana_scanf_numero_enhanced_default("Minimum vsync interval",&tv_vsync_minimum_accepted_interval,4,+5,1,100,0,DEFAULT_TV_MINIMUM_VSYNC_ACCEPTED_INTERVAL);
+    menu_ventana_scanf_numero_enhanced_default_dynamic("Minimum vsync interval",&tv_vsync_minimum_accepted_interval,4,+5,1,100,0,DEFAULT_TV_MINIMUM_VSYNC_ACCEPTED_INTERVAL);
 
 }
 
@@ -8477,6 +8477,8 @@ void menu_settings_tv(MENU_ITEM_PARAMETERS)
 
 
         if (MACHINE_IS_ZX8081) {
+            menu_add_item_menu_separator(array_menu_common);
+
             menu_add_item_menu_en_es_ca(array_menu_common,MENU_OPCION_NORMAL,menu_settings_tv_max_lines,NULL,
                 "Max Scanlines","Max Scanlines","Max Scanlines");
             menu_add_item_menu_prefijo(array_menu_common,"    ");
@@ -12346,7 +12348,7 @@ void menu_settings_danger_zone(MENU_ITEM_PARAMETERS)
 
     //No mostrar este mensaje si estamos en un full rescan del indice de busqueda
     if (!menu_dibuja_menu_recorrer_menus) {
-        menu_warn_message("This is DANGER ZONE. Be careful changing these parameters as ZEsarUX could stop working normally!!! You have been warned");
+        menu_warn_message("This is DANGER ZONE. Be careful when changing these settings, as ZEsarUX may stop working properly!!! You have been warned");
     }
 
     menu_item *array_menu_common;

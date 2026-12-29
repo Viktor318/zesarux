@@ -955,101 +955,73 @@ void menu_debug_cpu_resumen_stats_overlay(void)
         unsigned int sumatotal;
         sumatotal=util_stats_sum_all_counters();
         sprintf (textostats,"Total opcodes run: %u",sumatotal);
-        //menu_escribe_linea_opcion(linea++,-1,1,textostats);
         zxvision_print_string_defaults_fillspc(ventana,1,linea++,textostats);
 
-
-
-        //menu_escribe_linea_opcion(linea++,-1,1,"Most used op. for each preffix");
         zxvision_print_string_defaults(ventana,1,linea++,"Most used op. for each preffix");
 
         opcode=util_stats_find_max_counter(stats_codsinpr);
         sprintf (textostats,"Op nopref:    %02XH: %u",opcode,util_stats_get_counter(stats_codsinpr,opcode) );
-        //menu_escribe_linea_opcion(linea++,-1,1,textostats);
         zxvision_print_string_defaults_fillspc(ventana,1,linea++,textostats);
 
 
         //Opcode
         menu_debug_cpu_stats_diss_complete_no_print(opcode,&dumpassembler[1],0,0);
-        //menu_escribe_linea_opcion(linea++,-1,1,dumpassembler);
         zxvision_print_string_defaults(ventana,1,linea++,dumpassembler);
-
-
-
 
         opcode=util_stats_find_max_counter(stats_codpred);
         sprintf (textostats,"Op pref ED:   %02XH: %u",opcode,util_stats_get_counter(stats_codpred,opcode) );
-        //menu_escribe_linea_opcion(linea++,-1,1,textostats);
         zxvision_print_string_defaults_fillspc(ventana,1,linea++,textostats);
 
 
         //Opcode
         menu_debug_cpu_stats_diss_complete_no_print(opcode,&dumpassembler[1],237,0);
-        //menu_escribe_linea_opcion(linea++,-1,1,dumpassembler);
         zxvision_print_string_defaults(ventana,1,linea++,dumpassembler);
-
 
 
         opcode=util_stats_find_max_counter(stats_codprcb);
         sprintf (textostats,"Op pref CB:   %02XH: %u",opcode,util_stats_get_counter(stats_codprcb,opcode) );
-        //menu_escribe_linea_opcion(linea++,-1,1,textostats);
         zxvision_print_string_defaults_fillspc(ventana,1,linea++,textostats);
 
 
         //Opcode
         menu_debug_cpu_stats_diss_complete_no_print(opcode,&dumpassembler[1],203,0);
-        //menu_escribe_linea_opcion(linea++,-1,1,dumpassembler);
         zxvision_print_string_defaults(ventana,1,linea++,dumpassembler);
-
-
 
 
         opcode=util_stats_find_max_counter(stats_codprdd);
         sprintf (textostats,"Op pref DD:   %02XH: %u",opcode,util_stats_get_counter(stats_codprdd,opcode) );
-        //menu_escribe_linea_opcion(linea++,-1,1,textostats);
         zxvision_print_string_defaults_fillspc(ventana,1,linea++,textostats);
 
         //Opcode
         menu_debug_cpu_stats_diss_complete_no_print(opcode,&dumpassembler[1],221,0);
-        //menu_escribe_linea_opcion(linea++,-1,1,dumpassembler);
         zxvision_print_string_defaults(ventana,1,linea++,dumpassembler);
 
 
         opcode=util_stats_find_max_counter(stats_codprfd);
         sprintf (textostats,"Op pref FD:   %02XH: %u",opcode,util_stats_get_counter(stats_codprfd,opcode) );
-        //menu_escribe_linea_opcion(linea++,-1,1,textostats);
         zxvision_print_string_defaults_fillspc(ventana,1,linea++,textostats);
 
         //Opcode
         menu_debug_cpu_stats_diss_complete_no_print(opcode,&dumpassembler[1],253,0);
-        //menu_escribe_linea_opcion(linea++,-1,1,dumpassembler);
         zxvision_print_string_defaults(ventana,1,linea++,dumpassembler);
 
 
         opcode=util_stats_find_max_counter(stats_codprddcb);
         sprintf (textostats,"Op pref DDCB: %02XH: %u",opcode,util_stats_get_counter(stats_codprddcb,opcode) );
-        //menu_escribe_linea_opcion(linea++,-1,1,textostats);
         zxvision_print_string_defaults_fillspc(ventana,1,linea++,textostats);
 
         //Opcode
         menu_debug_cpu_stats_diss_complete_no_print(opcode,&dumpassembler[1],221,203);
-        //menu_escribe_linea_opcion(linea++,-1,1,dumpassembler);
         zxvision_print_string_defaults(ventana,1,linea++,dumpassembler);
-
 
 
         opcode=util_stats_find_max_counter(stats_codprfdcb);
         sprintf (textostats,"Op pref FDCB: %02XH: %u",opcode,util_stats_get_counter(stats_codprfdcb,opcode) );
-        //menu_escribe_linea_opcion(linea++,-1,1,textostats);
         zxvision_print_string_defaults_fillspc(ventana,1,linea++,textostats);
 
         //Opcode
         menu_debug_cpu_stats_diss_complete_no_print(opcode,&dumpassembler[1],253,203);
-        //menu_escribe_linea_opcion(linea++,-1,1,dumpassembler);
         zxvision_print_string_defaults(ventana,1,linea++,dumpassembler);
-
-
-        //zxvision_draw_window_contents(ventana);
 
 
     }
@@ -47200,6 +47172,8 @@ int menu_calculator_decimales=0;
 
 z80_byte menu_calculator_ultima_tecla=0;
 
+z80_byte menu_calculator_ultima_operacion=0;
+
 //para dibujar los botones
 #define MENU_CALCULATOR_SEPARACION_BOTONES 2
 #define MENU_CALCULATOR_INICIO_X_BOTONES 1
@@ -47276,7 +47250,7 @@ void menu_calculator_render(zxvision_window *w)
         }
 
         //indicar tecla ultima pulsada
-        if (caracter==menu_calculator_ultima_tecla) {
+        if (caracter==menu_calculator_ultima_tecla || caracter==menu_calculator_ultima_operacion) {
             tinta=ESTILO_GUI_TINTA_OPCION_MARCADA;
             papel=ESTILO_GUI_PAPEL_OPCION_MARCADA;
         }
@@ -47417,6 +47391,7 @@ void menu_calculator(MENU_ITEM_PARAMETERS)
                 menu_calculator_ultimo_operador=0;
                 menu_calculator_hay_primer_operador=0;
                 menu_calculator_decimales=0;
+                menu_calculator_ultima_operacion=0;
 
             break;
 
@@ -47467,6 +47442,8 @@ void menu_calculator(MENU_ITEM_PARAMETERS)
             case '*':
             case '/':
 
+                menu_calculator_ultima_operacion=tecla;
+
                 menu_calculator_pulsado_decimal_divisor=0;
 
                 // Aún no se ha escrito el segundo operando:
@@ -47499,6 +47476,8 @@ void menu_calculator(MENU_ITEM_PARAMETERS)
 
             case '=':
             case 13:
+
+                menu_calculator_ultima_operacion=0;
 
                 if (menu_calculator_hay_primer_operador) {
                     //Si se pulsa enter que sea como pulsar =

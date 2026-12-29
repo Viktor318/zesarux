@@ -249,6 +249,10 @@ upstream `main` branch; v13.1-B1-hu.1 is based on 13.1 Beta 1). The changes of Z
 
 ### Upstream
 
+- Merged the upstream state of 2026-12-29 (18 commits): the calculator
+  highlights the last operator; the TV settings take effect immediately while
+  changing them; better shuffle in the AY player; Turbo Vision style colours;
+  reworded Danger Zone warning.
 - Merged the upstream state of 2026-12-27 (35 commits): the emulated display
   can also be rendered on the desktop background
   (`--daviddesktop-render-emulated-display`, Spectrum only, off by default;

@@ -2302,7 +2302,7 @@ Can not set video driver. Restoring to previous driver %s	Nem sikerült beállí
 Limit can't be less than the highest created room	A korlát nem lehet kisebb a legmagasabb létrehozott szobánál	error
 Invalid port %d	Érvénytelen port: %d	error
 Remember that on aa video driver, menu is opened with %s	Ne feledd: az aa videomeghajtónál a menü ezzel nyílik meg: %s	message
-This is DANGER ZONE. Be careful changing these parameters as ZEsarUX could stop working normally!!! You have been warned	Ez a VESZÉLYZÓNA. Óvatosan módosítsd ezeket a paramétereket, mert a ZEsarUX leállhat a normál működéssel!!! Figyelmeztettünk	warning
+This is DANGER ZONE. Be careful when changing these settings, as ZEsarUX may stop working properly!!! You have been warned	Ez a VESZÉLYZÓNA. Óvatosan módosítsd ezeket a beállításokat, mert a ZEsarUX hibásan működhet!!! Figyelmeztettünk	warning
 What do you want?	Mit szeretnél?	question
 Edit event	Esemény szerkesztése	option
 Unassign event	Esemény hozzárendelésének törlése	option
