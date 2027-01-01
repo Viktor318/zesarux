@@ -252,6 +252,10 @@ fejlesztői változata; a v13.1-B1-hu.1 a 13.1 Beta 1-re épül). A ZEsarUX saj�
 
 ### Upstream
 
+- Beolvasztva az upstream 2026-12-30-i állapota (7 commit): a MIDI-felvétel
+  menüje (Audio Chip to .mid) a felvétel indítása, leállítása, szüneteltetése
+  és a mentés után bezárul. A felvétel a forkban továbbra is működik az AY
+  lejátszóval is.
 - Beolvasztva az upstream 2026-12-29-i állapota (18 commit): a számológép
   kiemeli az utoljára megnyomott műveletet; a TV-beállítások módosítás közben,
   azonnal hatnak; jobb véletlen sorrend az AY lejátszóban; a Turbo Vision

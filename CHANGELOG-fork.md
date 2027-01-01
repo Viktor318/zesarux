@@ -249,6 +249,9 @@ upstream `main` branch; v13.1-B1-hu.1 is based on 13.1 Beta 1). The changes of Z
 
 ### Upstream
 
+- Merged the upstream state of 2026-12-30 (7 commits): the MIDI recording menu
+  (Audio Chip to .mid) closes after starting, stopping or pausing a recording
+  and after saving. In the fork, recording still works with the AY player too.
 - Merged the upstream state of 2026-12-29 (18 commits): the calculator
   highlights the last operator; the TV settings take effect immediately while
   changing them; better shuffle in the AY player; Turbo Vision style colours;

@@ -15070,104 +15070,101 @@ int menu_cond_ay_or_sn_chip_or_ay_player(void)
 
 void menu_record_mid(MENU_ITEM_PARAMETERS)
 {
-        menu_item *array_menu_record_mid;
+    menu_item *array_menu_record_mid;
     menu_item item_seleccionado;
     int retorno_menu;
 
-        do {
+    do {
 
-                    menu_add_item_menu_inicial(&array_menu_record_mid,"",MENU_OPCION_UNASSIGNED,NULL,NULL);
+        menu_add_item_menu_inicial(&array_menu_record_mid,"",MENU_OPCION_UNASSIGNED,NULL,NULL);
 
-                    if (mid_is_recording.v==0) {
-                        menu_add_item_menu_en_es_ca(array_menu_record_mid,MENU_OPCION_NORMAL,menu_record_mid_start,menu_cond_ay_or_sn_chip_or_ay_player,
-                            "Start Recording","Iniciar Grabacion","Iniciar Gravacio");
-                    }
+        if (mid_is_recording.v==0) {
+            menu_add_item_menu_en_es_ca(array_menu_record_mid,MENU_OPCION_NORMAL,menu_record_mid_start,menu_cond_ay_or_sn_chip_or_ay_player,
+                "Start Recording","Iniciar Grabacion","Iniciar Gravacio");
+            menu_add_item_menu_se_cerrara(array_menu_record_mid);
+            menu_add_item_menu_genera_ventana(array_menu_record_mid);
+        }
 
-                    else {
-                        menu_add_item_menu_en_es_ca(array_menu_record_mid,MENU_OPCION_NORMAL,menu_record_mid_stop,menu_cond_ay_or_sn_chip_or_ay_player,
-                            "Stop Recording","Detener Grabacion","Aturar Gravacio");
-                    }
-
-
-
-
-
-
-                    if (mid_is_recording.v) {
-
-                        if (mid_is_paused.v==0) {
-                            menu_add_item_menu_en_es_ca(array_menu_record_mid,MENU_OPCION_NORMAL,menu_record_mid_pause_unpause,menu_cond_ay_or_sn_chip_or_ay_player,
-                                "Pause Recording","Pausar Grabacion","Pausar Gravacio");
-                        }
-
-                        else {
-                            menu_add_item_menu_en_es_ca(array_menu_record_mid,MENU_OPCION_NORMAL,menu_record_mid_pause_unpause,menu_cond_ay_or_sn_chip_or_ay_player,
-                                "Resume Recording","Continuar Grabacion","Continuar Gravacio");
-                        }
+        else {
+            menu_add_item_menu_en_es_ca(array_menu_record_mid,MENU_OPCION_NORMAL,menu_record_mid_stop,menu_cond_ay_or_sn_chip_or_ay_player,
+                "Stop Recording","Detener Grabacion","Aturar Gravacio");
+            menu_add_item_menu_se_cerrara(array_menu_record_mid);
+            menu_add_item_menu_genera_ventana(array_menu_record_mid);
+        }
 
 
+        if (mid_is_recording.v) {
 
-                    }
+            if (mid_is_paused.v==0) {
+                menu_add_item_menu_en_es_ca(array_menu_record_mid,MENU_OPCION_NORMAL,menu_record_mid_pause_unpause,menu_cond_ay_or_sn_chip_or_ay_player,
+                    "Pause Recording","Pausar Grabacion","Pausar Gravacio");
+                menu_add_item_menu_se_cerrara(array_menu_record_mid);
+            }
 
-                    //No dejamos grabar hasta que no se haga stop
-                    //porque el flush del final mete cabeceras de final de pistas y ya no se puede reaprovechar
-                    if (mid_has_been_initialized() && mid_notes_recorded && mid_is_recording.v==0) {
-                        menu_add_item_menu_en_es_ca(array_menu_record_mid,MENU_OPCION_NORMAL,menu_record_mid_save,menu_cond_ay_or_sn_chip_or_ay_player,
-                            "Save .MID file","Grabar archivo .MID","Gravar arxiu .MID");
-                    }
+            else {
+                menu_add_item_menu_en_es_ca(array_menu_record_mid,MENU_OPCION_NORMAL,menu_record_mid_pause_unpause,menu_cond_ay_or_sn_chip_or_ay_player,
+                    "Resume Recording","Continuar Grabacion","Continuar Gravacio");
+                menu_add_item_menu_se_cerrara(array_menu_record_mid);
+            }
 
+        }
 
-                    menu_add_item_menu_format(array_menu_record_mid,MENU_OPCION_SEPARADOR,NULL,NULL,"");
-                    menu_add_item_menu_format(array_menu_record_mid,MENU_OPCION_NORMAL,menu_record_mid_noisetone,NULL,"[%c] Allow tone+noise",
-                        (mid_record_noisetone.v ? 'X' : ' ') );
-                    menu_add_item_menu_tooltip(array_menu_record_mid,"Record also channels enabled as tone+noise");
-                    menu_add_item_menu_ayuda(array_menu_record_mid,"Record also channels enabled as tone+noise");
-
-
-                    menu_add_item_menu_en_es_ca(array_menu_record_mid,MENU_OPCION_NORMAL,menu_record_mid_instrument,NULL,
-                        "Change Instrument","Cambiar Instrumento","Canviar Instrument");
-                    menu_add_item_menu_genera_ventana(array_menu_record_mid);
-
-                    if (mid_notes_recorded) {
-
-                        int max_buffer=mid_max_buffer();
-
-
-                        int max_buffer_perc=(max_buffer*100)/MAX_MID_EXPORT_BUFFER;
-
-                        //printf ("%d %d\n",max_buffer,max_buffer_perc);
+        //No dejamos grabar hasta que no se haga stop
+        //porque el flush del final mete cabeceras de final de pistas y ya no se puede reaprovechar
+        if (mid_has_been_initialized() && mid_notes_recorded && mid_is_recording.v==0) {
+            menu_add_item_menu_en_es_ca(array_menu_record_mid,MENU_OPCION_NORMAL,menu_record_mid_save,menu_cond_ay_or_sn_chip_or_ay_player,
+                "Save .MID file","Grabar archivo .MID","Gravar arxiu .MID");
+            menu_add_item_menu_se_cerrara(array_menu_record_mid);
+            menu_add_item_menu_genera_ventana(array_menu_record_mid);
+        }
 
 
-                        menu_add_item_menu_format(array_menu_record_mid,MENU_OPCION_SEPARADOR,NULL,NULL,"");
-                        menu_add_item_menu_format(array_menu_record_mid,MENU_OPCION_SEPARADOR,NULL,NULL,"Info:");
-                        menu_add_item_menu_format(array_menu_record_mid,MENU_OPCION_SEPARADOR,NULL,NULL,"Buffer used: %d%%",max_buffer_perc);
-                        menu_add_item_menu_format(array_menu_record_mid,MENU_OPCION_SEPARADOR,NULL,NULL,"Voices: %d",3*mid_chips_al_start);
-                        menu_add_item_menu_format(array_menu_record_mid,MENU_OPCION_SEPARADOR,NULL,NULL,"Notes recorded: %d",mid_notes_recorded);
+        menu_add_item_menu_format(array_menu_record_mid,MENU_OPCION_SEPARADOR,NULL,NULL,"");
+        menu_add_item_menu_format(array_menu_record_mid,MENU_OPCION_NORMAL,menu_record_mid_noisetone,NULL,"[%c] Allow tone+noise",
+            (mid_record_noisetone.v ? 'X' : ' ') );
+        menu_add_item_menu_tooltip(array_menu_record_mid,"Record also channels enabled as tone+noise");
+        menu_add_item_menu_ayuda(array_menu_record_mid,"Record also channels enabled as tone+noise");
 
 
-                    }
+        menu_add_item_menu_en_es_ca(array_menu_record_mid,MENU_OPCION_NORMAL,menu_record_mid_instrument,NULL,
+            "Change Instrument","Cambiar Instrumento","Canviar Instrument");
+        menu_add_item_menu_genera_ventana(array_menu_record_mid);
+
+        if (mid_notes_recorded) {
+
+            int max_buffer=mid_max_buffer();
+
+
+            int max_buffer_perc=(max_buffer*100)/MAX_MID_EXPORT_BUFFER;
+
+            //printf ("%d %d\n",max_buffer,max_buffer_perc);
+
+
+            menu_add_item_menu_format(array_menu_record_mid,MENU_OPCION_SEPARADOR,NULL,NULL,"");
+            menu_add_item_menu_format(array_menu_record_mid,MENU_OPCION_SEPARADOR,NULL,NULL,"Info:");
+            menu_add_item_menu_format(array_menu_record_mid,MENU_OPCION_SEPARADOR,NULL,NULL,"Buffer used: %d%%",max_buffer_perc);
+            menu_add_item_menu_format(array_menu_record_mid,MENU_OPCION_SEPARADOR,NULL,NULL,"Voices: %d",3*mid_chips_al_start);
+            menu_add_item_menu_format(array_menu_record_mid,MENU_OPCION_SEPARADOR,NULL,NULL,"Notes recorded: %d",mid_notes_recorded);
+
+
+        }
 
 
 
+        menu_add_item_menu_separator(array_menu_record_mid);
 
-
-                menu_add_item_menu_separator(array_menu_record_mid);
-
-
-                //menu_add_item_menu(array_menu_record_mid,"ESC Back",MENU_OPCION_NORMAL|MENU_OPCION_ESC,NULL,NULL);
         menu_add_ESC_item(array_menu_record_mid);
 
-                retorno_menu=menu_dibuja_menu_no_title_lang(&record_mid_opcion_seleccionada,&item_seleccionado,array_menu_record_mid,"Audio Chip to .mid" );
-
+        retorno_menu=menu_dibuja_menu_no_title_lang(&record_mid_opcion_seleccionada,&item_seleccionado,array_menu_record_mid,"Audio Chip to .mid" );
 
 
         if ((item_seleccionado.tipo_opcion&MENU_OPCION_ESC)==0 && retorno_menu>=0) {
-                    //llamamos por valor de funcion
-                    if (item_seleccionado.menu_funcion!=NULL) {
-                            //printf ("actuamos por funcion\n");
-                            item_seleccionado.menu_funcion(item_seleccionado.valor_opcion);
+            //llamamos por valor de funcion
+            if (item_seleccionado.menu_funcion!=NULL) {
+                    //printf ("actuamos por funcion\n");
+                    item_seleccionado.menu_funcion(item_seleccionado.valor_opcion);
 
-                    }
+            }
         }
 
     } while ( (item_seleccionado.tipo_opcion&MENU_OPCION_ESC)==0 && retorno_menu!=MENU_RETORNO_ESC && !salir_todos_menus);
@@ -19085,8 +19082,8 @@ void menu_display_window_list_info(zxvision_window *w)
         "Position: %d,%d\n"
         "Visible size: %dX%d\n"
 
-        "Position before max/min ize: %d,%d\n"
-        "Visible size before max/min ize: %dX%d\n"
+        "Position before max/min-imize: %d,%d\n"
+        "Visible size before max/min-imize: %dX%d\n"
 
         "Total size: %dX%d (%d KiB)\n"
         "Scroll %d,%d\n"
